@@ -58,7 +58,18 @@ test('otto: samanarvoiset ja summat erillisinä ryhminä', () => {
     assert.strictEqual(names(jack.cards), 'CJ D8 S3');      // pata 3 hertta 3:n sijaan
     assert.strictEqual(jack.groups.length, 2);
     const small = bestCapture(c('S2'), table);
-    assert.strictEqual(names(small.cards), 'CA D8 H3 S3');   // 4 korttia voittaa 3 kortin oton
+    assert.strictEqual(names(small.cards), 'CA D8 H3 S3');   // pisteet ja padat tasan: 4 korttia voittaa 3
+});
+
+test('pisteet ennen korttimäärää: rouva ottaa ruutukympin ja kakkosen', () => {
+    const capture = bestCapture(c('HQ'), cards('C6 H4 D10 C2'));
+    assert.strictEqual(names(capture.cards), 'C2 D10');
+});
+
+test('padat ennen korttimäärää', () => {
+    // 10: pata 6 + 4 (2 korttia, 1 pata) voittaa 4 + 3 + 3 (3 korttia, ei patoja).
+    const capture = bestCapture(c('H10'), cards('S6 C4 H3 D3'));
+    assert.strictEqual(names(capture.cards), 'C4 S6');
 });
 
 test('ässä ottaa vain summan 14, ei pöydän ässää', () => {

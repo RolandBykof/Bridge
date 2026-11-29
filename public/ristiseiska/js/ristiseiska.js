@@ -785,23 +785,19 @@
 
         // aria-disabled eikä disabled: painike pysyy fokusoitavana, joten fokus ei
         // katoa, kun vuoro vaihtuu. Painaminen kertoo, kenen vuoro on.
-        // Pyydä näkyy vain, kun mitään ei voi lyödä. Lyö-painike on käytettävissä
-        // vasta, kun kortti on valittu.
-        const chosen = selectedCard();
+        // Pyydä näkyy vain, kun mitään ei voi lyödä. Kortti lyödään valitsemalla se,
+        // joten pelivaiheessa painike on käytössä vain pyytämiseen ja vuoron lopetukseen.
         const actions = g.allowedActions;
         if (actions.includes('ask')) {
             button.setAttribute('aria-disabled', 'false');
             const target = askTarget(myId());
             button.textContent = target ? `Pyydä kortti pelaajalta ${target.name} (L)` : 'Pyydä kortti (L)';
-        } else if (actions.includes('play') && chosen) {
-            button.setAttribute('aria-disabled', 'false');
-            button.textContent = 'Lyö valittu (L)';
         } else if (actions.includes('end-turn')) {
             button.setAttribute('aria-disabled', 'false');
             button.textContent = 'Lopeta vuoro (L)';
         } else if (actions.includes('play')) {
             button.setAttribute('aria-disabled', 'true');
-            button.textContent = 'Lyö valittu (L)';
+            button.textContent = 'Lyö valitsemalla kortti';
         } else if (actions.includes('give')) {
             button.setAttribute('aria-disabled', 'false');
             button.textContent = 'Anna valittu kortti (L)';
@@ -820,7 +816,9 @@
 
     // ===== Toiminnot =====
 
-    // Valittuna on enintään yksi kortti. Saman kortin valinta uudelleen poistaa sen.
+    // Pelivaiheessa kirjoitettu (esim. H ja 8) tai napsautettu kortti lyödään heti.
+    // Vain antovaiheessa kortti valitaan ja annetaan L:llä. Valittuna on enintään
+    // yksi kortti, ja saman kortin valinta uudelleen poistaa sen.
     function toggleCard(suit, rank) {
         const g = game();
         if (!g || g.hand === null) return;
@@ -832,6 +830,20 @@
         }
         const id = cardId(card);
         ui.pendingEnd = false;
+        if (!g.allowedActions.includes('give')) {
+            const actions = g.allowedActions;
+            if (actions.includes('play')) {
+                ui.selected = null;
+                socket.emit('play', { cardId: id });
+            } else if (actions.includes('ask')) {
+                respond('Mikään korttisi ei sovi pöytään. Pyydä kortti painamalla L.');
+            } else if (actions.includes('end-turn')) {
+                respond('Mikään korttisi ei sovi pöytään. Lopeta vuoro painamalla L kahdesti.');
+            } else {
+                respond(notYourTurnText(g));
+            }
+            return;
+        }
         if (ui.selected === id) {
             ui.selected = null;
             refreshSelection();
@@ -869,13 +881,6 @@
             return;
         }
 
-        if (g.allowedActions.includes('play') && chosen) {
-            ui.pendingEnd = false;
-            socket.emit('play', { cardId: cardId(chosen) });
-            ui.selected = null;
-            return;
-        }
-
         if (g.allowedActions.includes('end-turn')) {
             if (fromButton || ui.pendingEnd) {
                 ui.pendingEnd = false;
@@ -888,7 +893,7 @@
         }
 
         if (g.allowedActions.includes('play')) {
-            respond('Valitse ensin lyötävä kortti, esimerkiksi H ja 8.');
+            respond('Lyö kortti valitsemalla se, esimerkiksi H ja 8.');
             return;
         }
 

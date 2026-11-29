@@ -86,12 +86,13 @@
         return groups;
     }
 
-    // Oton arvo: ensin korttien määrä, sitten pisteet, sitten padat.
+    // Oton arvo: ensin pisteet (ruutukymppi 2, patakakkonen ja ässät 1),
+    // sitten padat, viimeisenä korttien määrä.
     function captureRank(cards) {
         return [
-            cards.length,
             cards.reduce((sum, c) => sum + cardPoints(c), 0),
-            cards.filter(c => c.suit === 'spades').length
+            cards.filter(c => c.suit === 'spades').length,
+            cards.length
         ];
     }
 
@@ -102,8 +103,8 @@
         return false;
     }
 
-    // Suurin otto kortilla card: mahdollisimman monta pöydän korttia erillisinä
-    // ryhminä, joiden summa on käsiarvo. Tasatilanteessa pisteet ja padat ratkaisevat.
+    // Paras otto kortilla card: pöydän kortteja erillisinä ryhminä, joiden summa on
+    // käsiarvo. Järjestys: eniten pisteitä, sitten eniten patoja, sitten eniten kortteja.
     // Palauttaa { cards, groups } (pöydän kortteja) tai null, jos mitään ei saa.
     function bestCapture(card, table) {
         const groups = groupsFor(handValue(card), table);

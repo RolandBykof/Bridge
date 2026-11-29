@@ -356,7 +356,7 @@ suitStatus(table, suit)      // → { low, high, lowClosed, highClosed, complete
 <ul>
   <li><strong>Pelaajalista</strong> istumajärjestyksessä: nimi, korttimäärä, robotti/jakaja. Vuorossa olevalla on ”▶ VUOROSSA – lyö” tai antovaiheessa ”▶ VUOROSSA – antaa kortin”. Pyytäjän kohdalla lukee ”pyysi korttia”.</li>
   <li><strong>Oma käsi</strong> maittain, ässä alimpana. Lyötäviä kortteja ei merkitä, vaan pelaaja päättelee ne itse pöydästä ja kädestään.</li>
-  <li><strong>Toimintopainike</strong> vaihtaa tekstiä vaiheen mukaan: ”Lyö valittu (L)”, ”Pyydä kortti pelaajalta Mikko (L)”, ”Anna valittu kortti (L)” tai ”Lopeta vuoro (L)”.</li>
+  <li><strong>Toimintopainike</strong> vaihtaa tekstiä vaiheen mukaan (kortti lyödään valitsemalla se, joten lyöntiin painiketta ei tarvita): ”Pyydä kortti pelaajalta Mikko (L)”, ”Anna valittu kortti (L)” tai ”Lopeta vuoro (L)”.</li>
 </ul>
 
 <h2 id="qwer">Pöydän tutkiminen: Alt+Q, W, E, R</h2>
@@ -441,7 +441,7 @@ suitStatus(table, suit)      // → { low, high, lowClosed, highClosed, complete
   <thead><tr><th scope="col">Näppäin</th><th scope="col">Toiminto</th></tr></thead>
   <tbody>
     <tr><td><kbd>S</kbd> <kbd>H</kbd> <kbd>D</kbd> <kbd>C</kbd> + arvo</td><td>Valitse kortti, esimerkiksi <kbd>H</kbd> <kbd>J</kbd> on hertta jätkä. Arvot ovat samat kuin Maijassa: <kbd>A</kbd> <kbd>K</kbd> <kbd>Q</kbd> <kbd>J</kbd> <kbd>T</kbd>/<kbd>1</kbd> <kbd>2</kbd>–<kbd>9</kbd>. Valittuna voi olla vain yksi kortti, ja uusi valinta korvaa edellisen: ”Valittu pata 2.” Jos valittu kortti ei sovi pöytään, palvelin hylkää lyönnin: ”Pata 2 ei sovi pöytään.”</td></tr>
-    <tr><td><kbd>L</kbd></td><td>Vaiheen mukaan: lyö valittu, pyydä kortti, anna valittu tai lopeta lisävuoro (kahdella painalluksella).</td></tr>
+    <tr><td><kbd>L</kbd></td><td>Vaiheen mukaan: pyydä kortti, anna valittu tai lopeta lisävuoro (kahdella painalluksella).</td></tr>
     <tr><td><kbd>Esc</kbd></td><td>Poista valinta.</td></tr>
   </tbody>
 </table>
