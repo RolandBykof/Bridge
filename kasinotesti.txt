@@ -1,0 +1,189 @@
+KASINON TESTAUS – UUDET KORTIT LIIAN AIKAISIN JA ROBOTIT IHMISEN VUOROLLA
+30.11.2026
+
+YHTEENVETO
+
+Palvelimen pelilogiikassa ei löytynyt virhettä. 120 simuloidussa pelissä (18 197 siirtoa,
+888 korttijakoa) uudet kortit jaettiin aina vasta, kun kaikki kortit oli pelattu, eikä
+robotti pelannut kertaakaan ihmisen vuorolla.
+
+Molemmat palautteet selittyvät sillä, että selaimen äänet ja näkymä kertovat tilanteen
+heti, mutta puheilmoitukset tulevat jonosta myöhemmin. Kun jono on jäljessä:
+- käyttäjä kuulee uusien korttien äänen ja näkee uuden käden, vaikka puhe lukee vielä
+  edellisen käden viimeisiä siirtoja -> "uudet kortit jaettiin ennen kuin kaikki oli pelattu"
+- käyttäjä kuulee vuoroäänen, pelaa, ja vasta sen jälkeen puhe lukee robottien aiempia
+  siirtoja -> "robotit jatkavat pelaamista, vaikka on ihmisen vuoro"
+
+Lisäksi löytyi kolme todellista, pienempää virhettä: ilmoitus voi kadota kokonaan (kohta 3),
+yhteyskatkon aikana pelatut siirrot jäävät kuulematta (kohta 4) ja katkon aikana painettu
+siirto katoaa hiljaa (kohta 5).
+
+
+1. MITÄ TESTATTIIN
+
+A) Palvelimen kuormitustesti oikeilla Socket.IO-yhteyksillä (kasino/socket.js + game.js).
+   120 peliä loppuun asti, kuusi kokoonpanoa, 20 peliä kutakin:
+   - 1 ihminen + 3 robottia
+   - kaksinpeli 1 ihminen + 1 robotti (mökit ja mökin kaataminen)
+   - 2 ihmistä + 2 robottia, ihmiset yrittävät pelata väärällä vuorolla
+   - kilpatilanne: ihminen pelaa samalla hetkellä kun robotin ajastin laukeaa, kaksoispainallukset
+   - 2 ihmistä + 2 robottia, yhteys katkeaa ja palaa satunnaisesti (938 katkoa)
+   - 3 ihmistä + 1 robotti, kaksoispainallukset myös seuraavan jaon aloituksessa
+
+   Jokaisen ihmispelaajan saamat tapahtumat tarkistettiin:
+   - uudet kortit (deal) vasta, kun kaikki 4 x pelaajamäärä korttia on pelattu
+   - siirtäjä on se, joka edellisen tilan mukaan oli vuorossa, ja vuoro kiertää oikein
+   - robotti ei pelaa, kun edellinen tila näytti ihmisen vuoron
+   - kortit täsmäävät aina: pöytä + kerätyt + kädet + pakka = 52
+   - oma käsi täsmää siirtojen ja jakojen kanssa
+   - ei siirtoja jaon päätyttyä ennen uutta jakoa
+   - oman vuoron siirto ei saa virheilmoitusta
+
+B) Selainohjelman ajoitustesti. Oikea public/kasino/js/kasino.js ajettiin Nodessa
+   valeselaimella palvelinta vastaan robottien OIKEILLA viiveillä (normaali ja nopea).
+   Mitattiin, milloin tila, äänet ja puheilmoitukset (live-alue #announcer) tapahtuvat.
+   Neljä peliä, 2–3 jakoa kukin, 3 tai 1 robotti:
+   - pelaaja odottaa puhetta "Sinun vuorosi" ennen kuin pelaa
+   - pelaaja pelaa heti vuoroäänen kuultuaan (0,4 s), kuten kokenut käyttäjä
+   - ruudunlukijan lukunopeus 45 ms/merkki (ohjelman oletus) ja 65 ms/merkki (hitaampi)
+
+
+2. TULOKSET: PALVELIN
+
+  Pelejä 120, jakoja 422, korttijakoja 888, siirtoja 18 197 (robotit 9 909, ihmiset 8 288).
+  Väärän vuoron yrityksiä 177, kaikki hylättiin oikein virheilmoituksella.
+
+  Rikkomuksia: 0. Uudet kortit eivät tulleet kertaakaan liian aikaisin, eikä robotti
+  pelannut kertaakaan ihmisen vuorolla. Kilpatilanteet (ihminen ja robotin ajastin samaan
+  aikaan) ja kaksoispainallukset käsiteltiin oikein: runRobotTurn tarkistaa siirtojen
+  määrän ja vuorossa olijan ennen siirtoa.
+
+
+3. TULOKSET: SELAIN (PUHE JÄÄ JÄLKEEN ÄÄNISTÄ JA NÄKYMÄSTÄ)
+
+  Taulukossa "jono jäljessä" = robottien siirtoja, jotka luettiin vasta vuoroäänen tai
+  uusien korttien äänen JÄLKEEN (muut kuin se yksi siirto, joka juuri antoi vuoron).
+
+  Normaali nopeus, pelaaja odottaa puhetta, 45 ms/merkki (oletus):
+    Vuoroääni: jono jäljessä 1 kerta 24:stä. "Sinun vuorosi" kuului tyypillisesti 1,9 s
+    äänen jälkeen, pahimmillaan 7,5 s (pelin alussa).
+    Uudet kortit: jono ei ollut jäljessä kertaakaan.
+  -> Suunnitellulla lukunopeudella ja odottavalla pelaajalla peli toimii.
+
+  Normaali nopeus, pelaaja pelaa vuoroäänestä, 65 ms/merkki:
+    Vuoroääni: jono jäljessä 22 kertaa 24:stä, enintään 2 siirtoa, pahimmillaan 21 s.
+    Uudet kortit: jono jäljessä 3 kertaa 4:stä, pahimmillaan 8 s ennen kuin
+    "Uudet kortit" luettiin.
+    Robottien siirtoja luettiin pelaajan oman siirron ilmoituksen jälkeen, vaikka ne oli
+    pelattu ennen sitä. Esimerkki: "Robotti 3 otti risti rouvalla ... Robotti 3 teki mökin."
+    pelattiin 0,5 s ennen pelaajan siirtoa, mutta luettiin 15,7 s pelaajan oman siirron
+    ilmoituksen jälkeen.
+
+  Nopea, pelaaja pelaa vuoroäänestä, 65 ms/merkki (3 robottia / 1 robotti):
+    Vuoroääni: jono jäljessä 18/24 ja 18/51 kertaa, enintään 3–6 siirtoa,
+    pahimmillaan 20–25 s.
+    Uudet kortit: "Uudet kortit" luettiin tyypillisesti 9–36 s uusien korttien äänen
+    jälkeen, välissä enimmillään 15–19 edellisen käden siirtoa.
+    Puhe kertoi jo menneistä tilanteista. Esimerkki aikajanalta: pelaaja löi ruutu 10:n
+    ja kuuli heti perään "Viimeiset kortit ... Sinulla: pata 4, 6, ruutu 10, risti 6."
+    eli ilmoituksen, joka kuului jo ohitettuun tilanteeseen.
+
+  MIKSI NÄIN KÄY (kasino.js ja kasino/socket.js)
+
+  a) Äänet ja näkymä eivät odota puhetta.
+     - playTurnCue() soitetaan turnChangeText():ssä heti, kun tila saapuu, ja teksti
+       "Sinun vuorosi." menee jonon hännille.
+     - Uusien korttien ääni (playSound('receive')) soitetaan handleEventissä heti, ja
+       uusi käsi piirretään heti, mutta "Uudet kortit ..." menee jonon hännille.
+     Kun jonossa on vielä aiempia ilmoituksia, ääni ja näkymä kertovat jo uudesta
+     tilanteesta, mutta puhe ei.
+
+  b) Oma siirto ohittaa jonon (flushOwnMove -> announcer.addUrgent). Jonossa odottavat
+     robottien siirrot, jotka tapahtuivat ENNEN pelaajan siirtoa, luetaan sen jälkeen.
+     Käyttäjä kuulee: "Löit pöytään ..." ja sitten "Robotti 2 otti ..." -> robotti näyttää
+     pelaavan pelaajan vuorolla.
+
+  c) Robottien viive ei ota huomioon jonoa. socket.js: viive = perusviive +
+     estimateReadingMs(viimeisimmät tapahtumat), enintään 4 s. Se ei tiedä, montako
+     ilmoitusta selaimen jonossa jo odottaa, ja käyttää kiinteitä merkkimääriä
+     (lay 30, take 40 + 15/kortti, deal 80, muut 60). Todelliset tekstit ovat usein
+     pidempiä (otossa kortit ja mökki, uusissa korteissa koko käsi, jaon alussa koko pöytä).
+     Selaimen jono puolestaan näyttää viestin enintään 5 s (Math.min(5000, ...)), vaikka
+     pitkä jaon tulos vie ruudunlukijalta selvästi kauemmin.
+
+  d) Pelin alussa jonossa on jo odotushuoneen ilmoituksia (robotit lisätty, nopeus), ja
+     ensimmäinen robotti pelaa ennen kuin pelaaja on kuullut alkuilmoitusta ja pöydän
+     kortteja. Testissä ensimmäinen robotin siirto kuului 12–16 s sen jälkeen, kun se oli
+     pelattu.
+
+
+4. TODELLISET VIRHEET
+
+  4.1 Ilmoitus voi kadota kokonaan (kasino.js, announcer.addUrgent, rivit noin 125–133)
+      next() ottaa viestin jonosta ja näyttää sen 50 ms:n päästä (showTimer).
+      addUrgent() perii showTimerin. Jos kiireellinen viesti (oma siirto, virheilmoitus,
+      näppäinkomennon vastaus) tulee tuon 50 ms:n aikana, jonosta jo otettu viesti ei
+      tule koskaan näkyviin eikä palaa jonoon. Testissä, jossa pelaaja pelasi vuoroäänestä,
+      12–13 robotin siirron ilmoitusta 72–103:sta ei luettu koskaan (mittaus on raskaan
+      jonon aikana suuntaa-antava, mutta mekanismi näkyy koodista suoraan).
+      Seuraus: käyttäjä ei kuule jotain siirtoa lainkaan.
+
+  4.2 Yhteyskatkon aikana pelattuja siirtoja ei kerrota (socket.js, join-table / reconnect)
+      Palvelin lähettää palaajalle vain uuden tilan, ei katkon aikana tulleita tapahtumia.
+      Testissä 938 katkosta jäi kuulematta yhteensä 214 siirtoa, ja 5 kertaa käyttäjä
+      menetti myös uusien korttien jaon. Käyttäjä kuulee "Yhteys palautui", ja kädessä on
+      uudet kortit, vaikka hän ei kuullut edellisen käden viimeisiä siirtoja.
+      (Yksinpelissä robotit odottavat katkon ajan, joten tämä koskee pöytiä, joissa on
+      useampi ihminen.)
+
+  4.3 Katkon aikana painettu siirto katoaa hiljaa
+      Socket.IO-asiakas puskuroi katkon aikana lähetetyt viestit ja lähettää ne heti
+      yhteyden palattua ENNEN join-table-viestiä. Palvelimella socketilla ei ole vielä
+      pöytää (current() palauttaa null), joten siirto ohitetaan ilman virheilmoitusta.
+      Testissä 45 tällaista tapausta. Käyttäjä painaa korttia, eikä mitään tapahdu.
+
+
+5. KORJAUSEHDOTUKSET (ei tehty, vain ehdotuksia)
+
+  1. Äänet samaan tahtiin puheen kanssa: soitetaan vuoroääni ja uusien korttien ääni vasta,
+     kun vastaava ilmoitus ("Sinun vuorosi.", "Uudet kortit ...") tulee jonossa vuoroon.
+     Esim. jonon alkio voi olla { text, sound }. Näin ääni ja puhe eivät ole koskaan
+     ristiriidassa.
+
+  2. Oma siirto ei saa ohittaa aiempia siirtoja. Vaihtoehdot:
+     - luetaan jonossa odottavat siirrot ensin tiiviisti ("Sillä välin: Robotti 1 löi
+       hertta 5, Robotti 2 otti ..."), sitten oma siirto, tai
+     - kun pelaaja pelaa, jonon vanhat siirtoilmoitukset tiivistetään yhdeksi viestiksi.
+
+  3. Robotit odottavat puhetta. Selain kertoo palvelimelle, kun ilmoitusjono on tyhjä
+     (esim. 'announcements-idle'), ja robotin ajastin odottaa kaikkien pöydässä olevien
+     ihmisten kuittausta (yläraja esim. 15 s, ettei peli jumiudu). Tämä korjaa myös
+     pelin alun ja jakojen vaihteen. Kevyempi vaihtoehto: estimateReadingMs laskee
+     todellisen tekstin pituuden (pöytä, otetut kortit, käsi) eikä kiinteitä arvoja.
+
+  4. addUrgent: jos showTimer on kesken, palautetaan näyttämättä jäänyt viesti jonon
+     kärkeen ennen kiireellisiä viestejä (korjaa 4.1). Muutos on muutaman rivin.
+
+  5. Paluu katkon jälkeen: palvelin säilyttää pöydän viimeiset tapahtumat (esim. 50) ja
+     lähettää palaajalle katkon aikana tulleet tiivistelmänä: "Katkon aikana pelattiin
+     3 siirtoa: ...". Selain voi myös verrata tilan siirtolaskuria (moves) ja kertoa,
+     jos väliin jäi siirtoja.
+
+  6. Siirrot vain yhteyden ollessa auki: selain ei lähetä lay/take-viestejä, kun
+     socket.connected on false, vaan kertoo "Yhteys katkennut, siirtoa ei lähetetty."
+     Tai palvelin vastaa action-error, kun socketilla ei ole pöytää.
+
+  Kohdat 1, 2 ja 4 riittänevät poistamaan molemmat palautteessa kuvatut kokemukset
+  tavallisessa pelissä. Kohta 3 on tärkein nopealla robottinopeudella.
+
+
+6. RAJOITUKSET
+
+  - Ruudunlukijaa mallinnettiin selainohjelman omalla ajoituksella (45 ja 65 ms/merkki).
+    Oikeaa NVDA:ta tai JAWSia ei käytetty. Jos ruudunlukija keskeyttää kesken olevan
+    puheen uuden live-alueilmoituksen tullessa (JAWS tekee tämän herkemmin kuin NVDA),
+    ilmoituksia voi jäädä kuulematta enemmän kuin tässä mitattiin.
+  - Selaintestissä pelattiin 4 peliä; luvut ovat suuntaa antavia. Palvelintestissä
+    120 peliä.
+  - Testiskriptit (sim.js, client_sim.js, analyze.js) ovat väliaikaiskansiossa. Ne voi
+    siirtää testityokalu-kansioon, jos niitä halutaan käyttää korjausten tarkistamiseen.

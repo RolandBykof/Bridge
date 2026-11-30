@@ -15,6 +15,8 @@ const MAX_PLAYERS = 8;
 //   siirtyy seuraavalle vastapäivään. Jos kukaan ei voi antaa, vuoro siirtyy.
 // - Saatua korttia ei voi lyödä samalla vuorolla.
 // - Jos voi lyödä, on lyötävä (ask hylätään).
+// - Ihmispelaajan puolesta kortti pyydetään automaattisesti, kun mikään ei sovi
+//   (ristiseiska/socket.js, autoAsk). Robotit pyytävät itse.
 const MIN_CARDS_TO_GIVE = 2;
 
 // Virhe, joka johtuu pelaajan siirrosta. Viesti näytetään pelaajalle sellaisenaan.

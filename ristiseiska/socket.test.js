@@ -103,6 +103,39 @@ async function playHumanToEnd(c) {
     throw new Error('peli ei päättynyt');
 }
 
+test('ihmisen puolesta kortti pyydetään automaattisesti, kun mikään ei sovi', async () => {
+    const srv = await startServer();
+    try {
+        let autoAsks = 0;
+        let askShown = 0;
+        for (let round = 0; round < 6 && autoAsks === 0; round++) {
+            const kalle = await createTable(srv.url, 'Kalle');
+            for (let i = 0; i < 3; i++) kalle.socket.emit('add-robot');
+            await until(() => kalle.state.members.length === 4, 'robotit');
+            kalle.socket.on('state', s => {
+                if (s.game && s.game.allowedActions.includes('ask')) askShown++;
+            });
+            kalle.socket.emit('start-game');
+            await until(() => kalle.state.game, 'peli alkoi');
+            // Ihminen ei koskaan lähetä 'ask'-viestiä: peli ei saa jäädä odottamaan.
+            const g = await playHumanToEnd(kalle);
+            assert.strictEqual(g.phase, 'over');
+            const myId = kalle.state.you.id;
+            const myAsks = kalle.events.filter(e => e.type === 'ask' && e.askerId === myId);
+            assert.ok(myAsks.every(e => e.auto === true), 'ihmisen pyynnöt ovat automaattisia');
+            autoAsks += myAsks.length;
+            // Robottien pyynnöt eivät ole automaattisia (ne pyytävät itse viiveellä).
+            assert.ok(kalle.events.filter(e => e.type === 'ask' && e.askerId !== myId).every(e => !e.auto));
+            assert.strictEqual(kalle.errors.length, 0, kalle.errors.join(' | '));
+            kalle.socket.close();
+        }
+        assert.ok(autoAsks > 0, 'automaattinen pyyntö tapahtui ainakin kerran');
+        assert.strictEqual(askShown, 0, 'Pyydä-toimintoa ei näytetty ihmiselle');
+    } finally {
+        await srv.close();
+    }
+});
+
 test('ihminen ja viisi robottia pelaavat pelin loppuun', async () => {
     const srv = await startServer();
     try {

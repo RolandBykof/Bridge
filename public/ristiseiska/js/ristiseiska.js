@@ -259,12 +259,13 @@
 
     // Mitä maassa on pöydässä (alin ja ylin kortti), ei sitä mitä voi lyödä.
     // Pelaaja päättelee lyötävät kortit itse. Sama lause Alt+Q W E R:ssä,
-    // koko pöydän luvussa ja ruudunlukijan pöytäluettelossa.
+    // koko pöydän luvussa ja ruudunlukijan pöytäluettelossa. Sanaa "pöydässä"
+    // ei sanota: komento koskee aina pöytää, joten se olisi turha toisto.
     function suitPileText(suit) {
         const pile = game().table[suit];
-        if (!pile) return `Pöydässä ${SUIT_NONE[suit].toLowerCase()}.`;
-        if (pile.low === pile.high) return `Pöydässä ${SUIT_NAMES[suit]} ${rankName(pile.low)}.`;
-        return `Pöydässä ${SUIT_NAMES[suit]}, alin ${rankName(pile.low)}, ylin ${rankName(pile.high)}.`;
+        if (!pile) return `${SUIT_NONE[suit]}.`;
+        if (pile.low === pile.high) return `${capitalize(SUIT_NAMES[suit])} ${rankName(pile.low)}.`;
+        return `${capitalize(SUIT_NAMES[suit])}, alin ${rankName(pile.low)}, ylin ${rankName(pile.high)}.`;
     }
 
     // ===== Tapahtumien tekstit =====
@@ -280,8 +281,12 @@
             : '';
         if (!e.giverId) {
             return isMe(e.askerId, e.askerName)
-                ? `Et voi lyödä, eikä kenelläkään ole annettavaa.${skipped} Vuoro siirtyy.`
+                ? `${e.auto ? 'Sinun vuorosi. Mikään korttisi ei sovi pöytään' : 'Et voi lyödä'}, eikä kenelläkään ole annettavaa.${skipped} Vuoro siirtyy.`
                 : `${e.askerName} ei voi lyödä, eikä kenelläkään ole annettavaa.${skipped}`;
+        }
+        // Automaattinen pyyntö (palvelin pyytää, kun mikään kortti ei sovi).
+        if (isMe(e.askerId, e.askerName) && e.auto) {
+            return `Sinun vuorosi. Mikään korttisi ei sovi pöytään, joten kortti pyydettiin pelaajalta ${e.giverName}.${skipped}`;
         }
         if (isMe(e.askerId, e.askerName)) return `Pyysit kortin pelaajalta ${e.giverName}.${skipped}`;
         if (isMe(e.giverId, e.giverName)) return `${e.askerName} pyytää sinulta kortin.${skipped}`;
@@ -362,7 +367,7 @@
     function isOwnMove(e) {
         return (e.type === 'play' && isMe(e.playerId, e.name))
             || (e.type === 'end-turn' && isMe(e.playerId, e.name))
-            || (e.type === 'ask' && isMe(e.askerId, e.askerName))
+            || (e.type === 'ask' && !e.auto && isMe(e.askerId, e.askerName))
             || (e.type === 'give' && isMe(e.giverId, e.giverName));
     }
 

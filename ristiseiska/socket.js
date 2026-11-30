@@ -85,9 +85,29 @@ function attach(io, options = {}) {
     }
 
     function publish(table, events) {
+        events = [...events, ...autoAsk(table)];
         if (events.length) broadcastEvents(table, events);
         broadcastState(table);
         maybeTriggerRobot(table, events);
+    }
+
+    // Kun ihmispelaajan vuoro alkaa eikä mikään kortti sovi pöytään, kortti
+    // pyydetään automaattisesti. Näin kaikki pelaajat saavat tiedon samaan aikaan:
+    // aiemmin näkevä huomasi sen heti Pyydä-painikkeesta, ruudunlukijan käyttäjä
+    // vasta kokeilemalla kortteja. Jos kukaan ei voi antaa, vuoro siirtyy, ja
+    // seuraavakin ihminen voi joutua pyytämään (siksi silmukka). Robotit pyytävät
+    // itse omalla viiveellään.
+    function autoAsk(table) {
+        const events = [];
+        const game = table.game;
+        for (let guard = 0; game && guard < game.players.length; guard++) {
+            if (game.phase !== 'play' || game.bonus) break;
+            const current = game.players[game.current];
+            if (table.member(current.id)?.type !== 'human') break;
+            if (!game.getView(current.id).allowedActions.includes('ask')) break;
+            events.push(...game.ask(current.id).map(e => ({ ...e, auto: true })));
+        }
+        return events;
     }
 
     // ===== Robotit =====

@@ -39,7 +39,7 @@
             </li>
             <li>Ässän tai kuninkaan jälkeen saa lyödä vielä yhden kortin tai lopettaa vuoron. Jos seuraavakin on ässä tai kuningas, saa taas jatkaa.</li>
             <li>Jos voi lyödä, on lyötävä.</li>
-            <li>Jos mikään kortti ei sovi pöytään, pyydetään kortti edelliseltä pelaajalta. Hän antaa haluamansa kortin, ja vuoro siirtyy seuraavalle. Saatua korttia ei voi lyödä samalla vuorolla. Annettu kortti näkyy vain antajalle ja saajalle.</li>
+            <li>Jos mikään kortti ei sovi pöytään, kortti pyydetään edelliseltä pelaajalta. Peli tekee pyynnön puolestasi automaattisesti heti vuorosi alkaessa ja kertoo siitä. Edellinen pelaaja antaa haluamansa kortin, ja vuoro siirtyy seuraavalle. Saatua korttia ei voi lyödä samalla vuorolla. Annettu kortti näkyy vain antajalle ja saajalle.</li>
             <li>Jos edellisellä pelaajalla on vain yksi kortti, hänen ei tarvitse antaa sitä, ja pyyntö siirtyy hänen edelliselleen.</li>
             <li>Peli päättyy, kun kortteja on enää yhdellä pelaajalla. Ensimmäisenä korteistaan eroon päässyt voittaa, ja viimeiseksi jäänyt häviää.</li>
             <li>Peli ei kerro, mitkä omista korteista ovat lyötävissä. Päättele se itse vertaamalla pöytää ja kättäsi.</li>
@@ -82,7 +82,7 @@
             <thead><tr><th scope="col">Näppäin</th><th scope="col">Toiminto</th></tr></thead>
             <tbody>
                 <tr><td>Maa + arvo, esim. <kbd>S</kbd> <kbd>2</kbd></td><td>Omalla vuorolla: lyö kortti heti pöytään. Antovaiheessa: valitse annettava kortti, ja saman kortin valinta uudelleen poistaa valinnan.</td></tr>
-                <tr><td><kbd>L</kbd></td><td>Antovaiheessa: anna valittu kortti pyytäjälle. Jos mikään kortti ei sovi pöytään: pyydä kortti edelliseltä pelaajalta. Ässän tai kuninkaan jälkeen L ilman valintaa kahdesti lopettaa vuoron.</td></tr>
+                <tr><td><kbd>L</kbd></td><td>Antovaiheessa: anna valittu kortti pyytäjälle. Ässän tai kuninkaan jälkeen L ilman valintaa kahdesti lopettaa vuoron.</td></tr>
                 <tr><td><kbd>Esc</kbd></td><td>Poista valinta.</td></tr>
                 <tr><td><kbd>Alt</kbd>+<kbd>Q</kbd></td><td>Mitä pataan voi seuraavaksi lyödä, esim. "Pata 3, 9".</td></tr>
                 <tr><td><kbd>Alt</kbd>+<kbd>W</kbd></td><td>Mitä herttaan voi seuraavaksi lyödä.</td></tr>
@@ -105,7 +105,7 @@
         <p>Ylärivin <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> ovat pöytä ja niiden alla olevat <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> oma käsi, samassa maajärjestyksessä.</p>
 
         <h2>Hiiri ja kosketusnäyttö</h2>
-        <p>Omalla vuorollasi kortin napauttaminen lyö sen heti pöytään. Antovaiheessa napautus valitsee annettavan kortin. Toimintopainike tekee saman kuin <kbd>L</kbd>, ja sen teksti kertoo, mitä se tekee: <em>Pyydä kortti</em>, <em>Anna valittu kortti</em> tai <em>Lopeta vuoro</em>. <em>Pyydä kortti</em> tulee näkyviin vain, kun mikään kortti ei sovi pöytään.</p>
+        <p>Omalla vuorollasi kortin napauttaminen lyö sen heti pöytään. Antovaiheessa napautus valitsee annettavan kortin. Toimintopainike tekee saman kuin <kbd>L</kbd>, ja sen teksti kertoo, mitä se tekee: <em>Anna valittu kortti</em> tai <em>Lopeta vuoro</em>. Kortin pyytämiseen ei tarvita painiketta, koska peli pyytää kortin automaattisesti, kun mikään kortti ei sovi pöytään.</p>
 
         <h2>Asetukset</h2>
         <p><em>Äänet</em> kytkee pelin äänet päälle ja pois. <em>Puhesynteesi</em> lukee ilmoitukset selaimen suomenkielisellä puheella. Jos käytät ruudunlukijaa, puhesynteesi kannattaa pitää pois päältä.</p>
