@@ -81,11 +81,9 @@
         </section>
 
         <div id="start-menu-view">
-            <h2>Multiplayer Bridge</h2>
-            <button onclick="showCreateTable()">Create Table</button>
-            <button onclick="showJoinTable()">Join Table</button>
-
-            <h2>Other games</h2>
+            <h2>Games</h2>
+            <p>Bridge is a trick-taking card game for 4 players in two partnerships. Invite other players to your table; empty seats are filled with robots. The game is in English.</p>
+            <button onclick="showBridgeMenu()" id="play-bridge-button">Play Bridge</button>
             <p>Black Maria is a Finnish card game for 2–5 players. You can also play against robots. The game is in Finnish.</p>
             <button onclick="navigate('/maija/')">Play Black Maria (<span lang="fi">Musta Maija</span>)</button>
             <p><span lang="fi">Ristiseiska</span> (Sevens) is a Finnish card game for 2–8 players. You can also play against robots. The game is in Finnish.</p>
@@ -94,6 +92,13 @@
             <button onclick="navigate('/hertta/')">Play Hearts</button>
             <p><span lang="fi">Kasino</span> (Casino) is a Finnish card game for 2–4 players. You can also play against robots. The game is in Finnish.</p>
             <button onclick="navigate('/kasino/')">Play <span lang="fi">Kasino</span></button>
+        </div>
+
+        <div id="bridge-menu-view" style="display: none;">
+            <h2 id="bridge-menu-heading" tabindex="-1">Play Bridge</h2>
+            <p>Create a new table and share its code with other players, or join a table with a code you have received.</p>
+            <button onclick="showCreateTable()">Create Table</button>
+            <button onclick="showJoinTable()">Join Table</button>
         </div>
 
         <div id="create-table-view" style="display: none;">
@@ -145,7 +150,7 @@
                 </fieldset>
 
                 <button type="submit" onclick="createTable()" id="create-table-button">Create</button>
-                <button type="button" onclick="showStartMenu()">Back</button>
+                <button type="button" onclick="showBridgeMenu()">Back</button>
                 
                 <div id="creation-status" style="display: none;"></div>
             </form>
@@ -162,7 +167,7 @@
                 <input type="text" id="table-code-input" placeholder="4-digit code" required maxlength="4" pattern="[0-9]{4}" inputmode="numeric">
                 
                 <button type="submit" onclick="joinTable()" id="join-table-button">Join</button>
-                <button type="button" onclick="showStartMenu()">Back</button>
+                <button type="button" onclick="showBridgeMenu()">Back</button>
             </form>
         </div>
 
@@ -774,7 +779,7 @@
 
         // VIEW MANAGEMENT
         function showView(viewName) {
-            const views = ['start-menu-view', 'create-table-view', 'join-table-view', 
+            const views = ['start-menu-view', 'bridge-menu-view', 'create-table-view', 'join-table-view',
                           'position-selection-view', 'waiting-room-view', 'game-view'];
             
             views.forEach(view => {
@@ -802,6 +807,7 @@
             const mainTitle = document.getElementById('main-title');
             const titles = {
                 'start-menu': 'AccessibleBridge',
+                'bridge-menu': 'Bridge',
                 'create-table': 'Create Table',
                 'join-table': 'Join Table',
                 'position-selection': 'Select Position',
@@ -815,14 +821,17 @@
             const backButton = document.getElementById('back-button');
             
             const actions = {
-                'start-menu': { text: 'Back to Lobby', action: () => navigate('/') },
-                'create-table': { text: 'Back', action: () => showStartMenu() },
-                'join-table': { text: 'Back', action: () => showStartMenu() },
+                'bridge-menu': { text: 'Back', action: () => backToGames() },
+                'create-table': { text: 'Back', action: () => showBridgeMenu() },
+                'join-table': { text: 'Back', action: () => showBridgeMenu() },
                 'position-selection': { text: 'Cancel', action: () => cancelJoin() },
                 'waiting-room': { text: 'Leave', action: () => leaveTableFromWaiting() },
                 'game': { text: 'Leave', action: () => leaveGameFromGame() }
             };
             
+            // Etusivulla (pelivalikko) ei ole minne palata.
+            backButton.hidden = currentView === 'start-menu';
+
             const action = actions[currentView];
             if (action) {
                 backButton.textContent = action.text;
@@ -833,6 +842,19 @@
         function showStartMenu() {
             showView('start-menu-view');
             resetState();
+        }
+
+        // Bridgen valikko: Create Table / Join Table.
+        function showBridgeMenu() {
+            showView('bridge-menu-view');
+            resetState();
+            setTimeout(() => document.getElementById('bridge-menu-heading').focus(), 100);
+        }
+
+        // Bridgen valikosta takaisin pelivalikkoon, fokus Play Bridge -painikkeeseen.
+        function backToGames() {
+            showStartMenu();
+            setTimeout(() => document.getElementById('play-bridge-button').focus(), 100);
         }
 
         function showCreateTable() {
@@ -885,7 +907,8 @@
             const statusArea = document.getElementById('status-area');
             
             const statusTexts = {
-                'start-menu': 'Welcome to AccessibleBridge',
+                'start-menu': 'Welcome to AccessibleBridge. Choose a game.',
+                'bridge-menu': 'Create a table or join a table',
                 'create-table': 'Create a new table',
                 'join-table': 'Join existing table',
                 'position-selection': 'Select your position',
@@ -3028,7 +3051,7 @@ function formatContract(contract, asHtml = false) {
                 { key: 'Tab', desc: 'Navigate between elements' },
                 { key: 'Enter/Space', desc: 'Activate buttons and links' },
                 
-                { key: '', desc: '--- Main Menu ---' },
+                { key: '', desc: '--- Bridge Menu ---' },
                 { key: 'Arrow keys', desc: 'Navigate between Create/Join buttons' },
                 
                 { key: '', desc: '--- Create Table ---' },
@@ -4024,7 +4047,9 @@ if (e.altKey && e.key.toLowerCase() === 'b') {
                 if (e.altKey && e.key.toLowerCase() === 'b') {
                     e.preventDefault();
                     if (currentView === 'create-table' || currentView === 'join-table') {
-                        showStartMenu();
+                        showBridgeMenu();
+                    } else if (currentView === 'bridge-menu') {
+                        backToGames();
                     }
                     return;
                 }
