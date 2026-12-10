@@ -32,15 +32,24 @@ function queenOutstanding(view) {
     return !view.played.some(isQueenOfSpades) && !view.hand.some(isQueenOfSpades);
 }
 
-// Annetaan vaarallisimmat kortit: pata rouva, isot padat ja isot hertat.
-// Ruutu 10 ja pienet padat (rouvan suojana) pidetään.
+// Näin monella pienellä padalla pata rouva pidetään: padat voi lyödä alle ja
+// rouvan voi sakata myöhemmin toiselle.
+const QUEEN_GUARDS = 4;
+
+// Annetaan vaarallisimmat kortit: pata rouva (ellei se ole hyvin suojattu),
+// isot padat ja isot kortit, isot hertat ensin. Ruutu 10, pienet padat
+// (rouvan suojana) ja pienet hertat (niillä alitetaan) pidetään.
 function passScore(card, hand) {
     const v = rankValue(card.rank);
     const ofSuit = hand.filter(c => c.suit === card.suit).length;
-    if (isQueenOfSpades(card)) return 100;
+    if (isQueenOfSpades(card)) {
+        const guards = hand.filter(c => c.suit === 'spades' && rankValue(c.rank) < QUEEN).length;
+        return guards >= QUEEN_GUARDS ? -50 : 100;
+    }
     if (isTenOfDiamonds(card)) return -100;
     if (card.suit === 'spades') return v > QUEEN ? 60 + v : -10;
-    if (card.suit === 'hearts') return 20 + v;
+    // Isot hertat ovat vaarallisempia kuin samankokoiset muut kortit, pienet eivät.
+    if (card.suit === 'hearts') return v * 1.5;
     // Lyhyt maa kannattaa tyhjentää, jotta voi myöhemmin sakata.
     return v + (ofSuit <= PASS_COUNT ? 5 : 0);
 }
@@ -79,14 +88,20 @@ function leadScore(card, view) {
 function followScore(card, view, winningRank, last) {
     const v = rankValue(card.rank);
     const wins = v > winningRank;
-    const pts = trickPoints(view.trick.map(t => t.card)) + points(card);
+    const trickCards = view.trick.map(t => t.card);
+    const pts = trickPoints(trickCards) + points(card);
     if (isQueenOfSpades(card) && !wins) return 100;     // rouva toisen isomman alle
+    if (isTenOfDiamonds(card) && !wins) return -200;    // omaa ruutu 10:tä ei anneta toiselle
     if (last) {
         // Viimeisenä tiedetään tikin pisteet: voitetaan vain, jos se kannattaa.
         // Tasatilanteessa pois mahdollisimman iso kortti.
         return (wins ? -pts * 10 : 0) + v * 0.1;
     }
     if (isQueenOfSpades(card)) return -100;
+    // Ruutu 10 jo pöydässä: tikki otetaan mahdollisimman isolla kortilla, jotta
+    // myöhemmät pelaajat eivät ylitä. Ei padoissa, jos pata rouva voi vielä tulla tikkiin.
+    const queenRisk = trickCards[0].suit === 'spades' && queenOutstanding(view);
+    if (wins && trickCards.some(isTenOfDiamonds) && pts < 0 && !queenRisk) return 100 + v;
     if (!wins) return 50 + v;                  // isoin kortti, joka alittaa
     // Pakko ottaa johto: pienin kortti, ellei kyse ole padoista ilman rouvan uhkaa.
     if (card.suit === 'spades' && queenOutstanding(view)) return -v - (v > QUEEN ? 30 : 0);
