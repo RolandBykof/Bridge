@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>China hand – toteutussuunnitelma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f8f6;
+  --surface: #ffffff;
+  --ink: #16211b;
+  --muted: #465a4f;
+  --felt: #1d5a3d;
+  --felt-soft: #e3eee7;
+  --suit-red: #a8221a;
+  --rule: #c5d2c9;
+  --code-bg: #eef2ef;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1612;
+    --surface: #16201a;
+    --ink: #e7eee9;
+    --muted: #a9bbb0;
+    --felt: #79c9a0;
+    --felt-soft: #1c2d23;
+    --suit-red: #ff8f85;
+    --rule: #2f4337;
+    --code-bg: #1b2820;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1612;
+  --surface: #16201a;
+  --ink: #e7eee9;
+  --muted: #a9bbb0;
+  --felt: #79c9a0;
+  --felt-soft: #1c2d23;
+  --suit-red: #ff8f85;
+  --rule: #2f4337;
+  --code-bg: #1b2820;
+}
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Atkinson Hyperlegible", "Segoe UI", Verdana, Arial, sans-serif;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.skip {
+  position: absolute; left: -9999px; top: 0;
+  background: var(--felt); color: var(--bg); padding: .5rem 1rem;
+}
+.skip:focus { left: 1rem; top: 1rem; }
+header.page {
+  background: var(--felt);
+  color: #fff;
+  padding: 2.5rem 1rem 2rem;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) header.page { color: #0f1612; }
+}
+:root[data-theme="dark"] header.page { color: #0f1612; }
+header.page .inner, main { max-width: 48rem; margin: 0 auto; }
+header.page h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; margin: 0 0 .75rem; }
+header.page p { margin: 0; font-size: 1.15rem; max-width: 40rem; }
+main { padding: 1.5rem 1rem 4rem; }
+h2 {
+  font-size: 1.6rem; line-height: 1.25;
+  margin: 3rem 0 1rem; padding-top: 1rem;
+  border-top: 3px solid var(--felt);
+}
+h3 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+p, li { max-width: 42rem; }
+a { color: var(--felt); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--suit-red); outline-offset: 3px; }
+.verdict {
+  background: var(--surface);
+  border-left: 6px solid var(--suit-red);
+  padding: 1rem 1.25rem;
+  margin: 1.5rem 0;
+}
+.verdict p { margin: .5rem 0; }
+nav.toc { background: var(--felt-soft); padding: 1rem 1.25rem; margin-top: 1.5rem; }
+nav.toc h2 { border: 0; margin: 0 0 .5rem; padding: 0; font-size: 1.2rem; }
+nav.toc ol { margin: 0; padding-left: 1.4rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; min-width: 30rem; width: 100%; background: var(--surface); }
+caption { text-align: left; font-weight: 700; padding: .5rem 0; }
+th, td { border: 1px solid var(--rule); padding: .5rem .75rem; vertical-align: top; text-align: left; }
+thead th { background: var(--felt-soft); }
+kbd {
+  font-family: Consolas, "Courier New", monospace; font-size: .95em;
+  border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4px;
+  padding: 0 .3em; background: var(--surface); white-space: nowrap;
+}
+code { font-family: Consolas, "Courier New", monospace; font-size: .95em; background: var(--code-bg); padding: .05em .3em; }
+pre {
+  background: var(--code-bg); padding: 1rem; overflow-x: auto;
+  font-size: .95rem; line-height: 1.45; border-left: 4px solid var(--felt);
+}
+pre code { background: none; padding: 0; }
+.speech {
+  background: var(--surface); border: 1px solid var(--rule); border-left: 6px solid var(--felt);
+  padding: .5rem 1rem; margin: .75rem 0; font-style: italic;
+}
+.speech::before { content: "Ruudunlukija: "; font-style: normal; font-weight: 700; }
+.phase {
+  background: var(--surface);
+  border: 1px solid var(--rule);
+  padding: .25rem 1.25rem 1rem;
+  margin: 1.5rem 0;
+}
+.phase h3 { margin-top: 1rem; }
+.done-when { color: var(--muted); font-style: italic; }
+.open-q { background: var(--surface); border: 2px dashed var(--suit-red); padding: .5rem 1.25rem 1rem; margin: 1.5rem 0; }
+footer { color: var(--muted); max-width: 48rem; margin: 0 auto; padding: 0 1rem 3rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#sisalto">Siirry sisältöön</a>
+
+<header class="page">
+  <div class="inner">
+    <h1>China hand – toteutussuunnitelma</h1>
+    <p>China hand samaan tyyliin kuin Maija, ristiseiska ja hertta: oma Socket.IO-nimiavaruus, pöytäkoodi, robotit, näppäinkomennot ja ruudunlukijan ilmoitusjono. Koska mailla ei ole merkitystä, kortit valitaan pelkällä arvolla. Tämä on suunnitelma, ei vielä koodia.</p>
+  </div>
+</header>
+
+<main id="sisalto">
+
+<nav class="toc" aria-labelledby="toc-otsikko">
+  <h2 id="toc-otsikko">Sisällys</h2>
+  <ol>
+    <li><a href="#tiivistelma">Tiivistelmä</a></li>
+    <li><a href="#pohja">Mitä olemassa olevista peleistä käytetään</a></li>
+    <li><a href="#saannot">Säännöt tässä toteutuksessa</a></li>
+    <li><a href="#vaiheet">Pelin vaiheet ja korttien lähteet</a></li>
+    <li><a href="#lyonti">Kortin lyöminen pelkällä arvolla</a></li>
+    <li><a href="#alkuvaihto">Alkuvaihto: käsi- ja yläkorttien vaihtaminen</a></li>
+    <li><a href="#nakyma">Näkymä, hiiri ja kosketus</a></li>
+    <li><a href="#nappaimet">Kaikki näppäinkomennot</a></li>
+    <li><a href="#ilmoitukset">Ilmoitukset ja äänet</a></li>
+    <li><a href="#palvelin">Palvelin: pelilogiikka ja protokolla</a></li>
+    <li><a href="#robotti">Robotti</a></li>
+    <li><a href="#tiedostot">Tiedostot</a></li>
+    <li><a href="#testaus">Testaus</a></li>
+    <li><a href="#avoimet">Avoimet kysymykset</a></li>
+    <li><a href="#jarjestys">Toteutusjärjestys</a></li>
+  </ol>
+</nav>
+
+<h2 id="tiivistelma">Tiivistelmä</h2>
+<div class="verdict">
+  <p><strong>China hand tehdään omaksi peliksi</strong> osoitteeseen <code>/chinahand/</code> ja Socket.IO-nimiavaruuteen <code>/chinahand</code>. Pöydät, odotushuone, robotit, uudelleenyhdistäminen ja ilmoitusjono toimivat samoin kuin Maijassa. Pelaajia on 2–5.</p>
+  <p><strong>Maita ei käytetä missään.</strong> Kortit luetaan ja valitaan pelkällä arvolla. <kbd>Alt+C</kbd> lukee pelattavat kortit arvojärjestyksessä alhaalta ylöspäin, ja samanarvoiset ryhmiteltyinä, esimerkiksi ”2 kolmosta, kutonen, ysi, jätkä, ässä”.</p>
+  <p><strong>Arvon näppäily lyö kortin.</strong> Jos kortteja on vain yksi, esimerkiksi <kbd>6</kbd> lyö kuutosen heti. Jos samanarvoisia on useita, ensimmäinen painallus kertoo määrän ja toinen saman arvon painallus lyö kaikki. <kbd>L</kbd> lyö vain yhden.</p>
+  <p><strong>Pelaaja näkee aina, mistä hän pelaa:</strong> käsikorteista, yläkorteista tai sokkona alakorteista. Sama näppäimistö toimii kaikissa vaiheissa.</p>
+  <p><strong>Peli toimii yhtä hyvin näkevälle.</strong> Pöytä, pino, pakka, kaikkien yläkortit ja oma käsi näkyvät korttikuvina. Kaikki toiminnot voi tehdä hiirellä tai kosketuksella: kortin napsautus valitsee arvon, ja painikkeet lyövät, nostavat ja kääntävät. Heikkonäköisille on suuret kortit, vahvat kontrastit ja tila, joka ei käytä pelkkää väriä merkitsemiseen.</p>
+</div>
+
+<h2 id="pohja">Mitä olemassa olevista peleistä käytetään</h2>
+<div class="table-wrap">
+<table>
+  <caption>Nykyinen rakenne ja vastine China handissa</caption>
+  <thead>
+    <tr><th scope="col">Nykyinen tiedosto</th><th scope="col">Mitä se tekee</th><th scope="col">China handissa</th></tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row"><code>maija/game.js</code></th><td>Puhdas pelilogiikka, <code>GameError</code>, <code>getView(viewerId)</code> ja <code>publicEvent</code>.</td><td>Uusi <code>chinahand/game.js</code> samalla mallilla.</td></tr>
+    <tr><th scope="row"><code>korttipelit/poydat.js</code></th><td>Yhteiset pöydät: <code>new Tables({ createGame, minPlayers, maxPlayers })</code>, koodit, luoja, robotit, ylläpito.</td><td>Käytetään sellaisenaan, rajat 2–5. Pöytä vaatii, että pelin lopputila on <code>'over'</code>.</td></tr>
+    <tr><th scope="row"><code>maija/socket.js</code></th><td>Odotushuoneen tapahtumat, <code>state</code>- ja <code>game-event</code>-lähetys, robottien ajastus lukuajan mukaan.</td><td>Kopioidaan <code>chinahand/socket.js</code>-tiedostoksi. Pelitoiminnot vaihdetaan (ks. <a href="#palvelin">protokolla</a>).</td></tr>
+    <tr><th scope="row"><code>public/korttipelit/kortit.js</code></th><td>Korttien suomenkieliset nimet. <code>sortCards</code> järjestää ensin maan mukaan.</td><td>Käytetään nimiin. Lajittelu tehdään omassa <code>saannot.js</code>-tiedostossa pelkän arvon mukaan.</td></tr>
+    <tr><th scope="row"><code>public/maija/js/maija.js</code></th><td>Ilmoitusjono (<code>respond</code> ja <code>announce</code>), äänet, Alt-komennot ja vahvistusikkuna.</td><td>Uusi <code>chinahand.js</code> samalla rungolla. Korttien valinta on uusi, koska maakirjaimia <kbd>S</kbd> <kbd>H</kbd> <kbd>D</kbd> <kbd>C</kbd> ei tarvita.</td></tr>
+    <tr><th scope="row"><code>public/maija/kaada.mp3</code>, <code>nosta.mp3</code></th><td>Kaatamisen ja nostamisen äänet.</td><td>Käytetään samoja: pinon kaatuminen ja pinon nostaminen.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="saannot">Säännöt tässä toteutuksessa</h2>
+<p>Säännöt ovat käyttäjän antamasta tekstistä. Kohdat, joita teksti ei ratkaise, on merkitty sanalla <strong>tulkinta</strong>, ja ne kootaan vakioiksi tiedoston <code>chinahand/game.js</code> alkuun. Tulkinnat on lueteltu myös kohdassa <a href="#avoimet">Avoimet kysymykset</a>.</p>
+
+<div class="table-wrap">
+<table>
+  <caption>Sääntö ja toteutus</caption>
+  <thead><tr><th scope="col">Sääntö</th><th scope="col">Toteutus</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Pakka ja pelaajat</th><td>52 korttia, 2–5 pelaajaa. Viidellä pelaajalla jaetaan 45 korttia, ja pakkaan jää 7.</td></tr>
+    <tr><th scope="row">Arvojärjestys</th><td>3 on pienin ja ässä suurin: 3, 4, 5, 6, 7, 8, 9, 10, J, Q, K, A. Kakkonen on erikoiskortti. Mailla ei ole merkitystä.</td></tr>
+    <tr><th scope="row">Jako</th><td>Jokainen saa 3 alakorttia kuvapuoli alaspäin, niiden päälle 3 yläkorttia kuvapuoli ylöspäin ja lisäksi 3 käsikorttia. Yläkortit ovat kaikkien nähtävissä.</td></tr>
+    <tr><th scope="row">Alkuvaihto</th><td>Ennen peliä jokainen saa vaihtaa käsi- ja yläkorttejaan keskenään. Peli alkaa, kun kaikki ovat valmiita. Robotit ovat valmiita heti.</td></tr>
+    <tr><th scope="row">Aloittaja</th><td>Pienimmän käsikortin omistaja aloittaa, ja hänen on lyötävä se arvo. Hän saa lyödä kaikki saman arvon korttinsa. <strong>Tulkinta:</strong> kakkosta ja kymppiä ei lasketa pienimmäksi. Tasatilanteessa aloittaa se näistä pelaajista, joka on ensimmäisenä jakajasta myötäpäivään.</td></tr>
+    <tr><th scope="row">Lyönti</th><td>Pinoon lyödään yksi tai useampi saman arvon kortti, jonka arvo on sama tai suurempi kuin päällimmäisen kortin. Vuoro kiertää myötäpäivään.</td></tr>
+    <tr><th scope="row">Kakkonen</th><td>Käy minkä tahansa kortin päälle, ja sen päälle käy mikä tahansa kortti. Kakkosen lyönyt pelaaja jatkaa heti itse: hän nostaa ensin pakasta kolmeen korttiin ja lyö sitten minkä tahansa kortin kakkosen päälle. Hän voi myös nostaa pinon. Jos kakkonen oli hänen viimeinen korttinsa, vuoro siirtyy seuraavalle, joka saa lyödä mitä tahansa.</td></tr>
+    <tr><th scope="row">Kymppi</th><td>Käy minkä tahansa kortin päälle ja kaataa pinon. Kaadetut kortit siirretään pois pelistä. <strong>Tulkinta:</strong> kaatanut pelaaja jatkaa ja lyö tyhjään pinoon.</td></tr>
+    <tr><th scope="row">Neljä samaa</th><td>Kun pinon päällä on neljä peräkkäistä samanarvoista korttia, pino kaatuu. Kortit voivat tulla yhdeltä tai useammalta pelaajalta. Kakkonen niiden välissä katkaisee sarjan. Kaatanut pelaaja jatkaa kuten kympin jälkeen.</td></tr>
+    <tr><th scope="row">Kuvakortit</th><td>Kuvakortin saa lyödä tyhjään pinoon. Jos pinossa on kortteja, kuvakortti käy vasta seiskan päälle, eli päällimmäisen kortin on oltava 7 tai suurempi. Kakkosen päälle käy kakkossäännön mukaan mikä tahansa kortti, myös kuvakortti. <strong>Tulkinta:</strong> ässä lasketaan kuvakortiksi (ks. <a href="#avoimet">avoin kysymys 1</a>).</td></tr>
+    <tr><th scope="row">Nostaminen</th><td>Jos kädessä on lyönnin jälkeen alle kolme korttia ja pakassa on kortteja, palvelin nostaa automaattisesti kolmeen asti. Nostetut kortit kerrotaan heti.</td></tr>
+    <tr><th scope="row">Ei lyötävää</th><td>Jos mikään pelattava kortti ei käy, pelaaja nostaa koko pinon käteensä, ja vuoro siirtyy seuraavalle, joka aloittaa tyhjään pinoon.</td></tr>
+    <tr><th scope="row">Vapaaehtoinen nosto</th><td>Pinon saa nostaa omalla vuorollaan myös silloin, kun jokin kortti kävisi. Tyhjää pinoa ei voi nostaa. Vuoro siirtyy seuraavalle samoin kuin pakollisessa nostossa.</td></tr>
+    <tr><th scope="row">Riskinosto</th><td>Jos mikään käsikortti ei käy ja pakassa on kortteja, pelaaja saa pinon nostamisen sijaan nostaa pakasta kortin, joka lyödään heti. Jos se ei käy, pelaaja nostaa pinon ja riskikortin. Riskinosto ei ole pakollinen.</td></tr>
+    <tr><th scope="row">Pakan loputtua</th><td>Ensin pelataan käsikortit loppuun. Sen jälkeen pelataan yläkortit, ja lopuksi alakortit sokkona oikealta vasemmalle yksi kerrallaan. Jos pelaaja nostaa pinon, hän pelaa taas käsikorttinsa ennen pöydän kortteja.</td></tr>
+    <tr><th scope="row">Alakortti ei käy</th><td><strong>Tulkinta:</strong> pelaaja nostaa pinon ja käännetyn alakortin käteensä.</td></tr>
+    <tr><th scope="row">Pelin loppu</th><td>Pelaaja, jolta loppuvat kaikki kortit, pääsee pois pelistä seuraavalle sijalle. <strong>Tulkinta:</strong> peli jatkuu, kunnes jäljellä on yksi pelaaja, joka on häviäjä.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="vaiheet">Pelin vaiheet ja korttien lähteet</h2>
+<p>Pelin tilalla on kolme vaihetta: <code>setup</code> (alkuvaihto), <code>play</code> ja <code>over</code>. Pelivaiheessa jokaisella pelaajalla on aina yksi <strong>lähde</strong>, josta hän pelaa. Palvelin laskee sen, ja näkymä kertoo sen suoraan:</p>
+<ul>
+  <li><strong><code>hand</code>:</strong> kädessä on kortteja.</li>
+  <li><strong><code>top</code>:</strong> käsi on tyhjä ja pakka loppu, ja yläkortteja on jäljellä.</li>
+  <li><strong><code>bottom</code>:</strong> jäljellä on vain alakortteja. Kortti käännetään sokkona, oikeanpuoleisin ensin.</li>
+</ul>
+<p>Kun lähde vaihtuu, siitä kerrotaan kerran, esimerkiksi:</p>
+<p class="speech">Kätesi on tyhjä. Pelaat nyt yläkorteilla: vitonen, jätkä, ässä.</p>
+<p class="speech">Yläkortit on pelattu. Pelaat nyt alakortit sokkona. Paina L kääntääksesi oikeanpuoleisen.</p>
+<p>Kortin lyönti ja arvonäppäimet toimivat samoin käsikorteilla ja yläkorteilla. Alakortteja ei valita, vaan <kbd>L</kbd> kääntää seuraavan.</p>
+
+<h2 id="lyonti">Kortin lyöminen pelkällä arvolla</h2>
+<p>Arvonäppäimet: <kbd>3</kbd>–<kbd>9</kbd>, kymppi <kbd>0</kbd>, <kbd>1</kbd> tai <kbd>T</kbd>, <kbd>J</kbd>, <kbd>Q</kbd>, <kbd>K</kbd>, <kbd>A</kbd> ja kakkonen <kbd>2</kbd>. Kympin näppäimet <kbd>1</kbd> ja <kbd>T</kbd> ovat samat kuin Maijassa, ja <kbd>0</kbd> on lisäys.</p>
+<p>Sama toiminta on käytettävissä hiirellä ja kosketuksella: kortin napsautus vastaa arvonäppäintä, ja painikkeet vastaavat näppäimiä <kbd>L</kbd>, <kbd>N</kbd>, <kbd>R</kbd> ja <kbd>Esc</kbd>. Ainoa ero on, että hiirellä yksikin kortti vain valitaan eikä lyödä heti (ks. <a href="#nakyma">Näkymä, hiiri ja kosketus</a>). Näkevä pelaaja voi myös käyttää näppäimiä, ja valinnat näkyvät ruudulla samalla tavalla.</p>
+
+<div class="table-wrap">
+<table>
+  <caption>Mitä arvonäppäin tekee</caption>
+  <thead><tr><th scope="col">Tilanne</th><th scope="col">Toiminta</th><th scope="col">Ilmoitus</th></tr></thead>
+  <tbody>
+    <tr><td>Arvoa on yksi kortti</td><td>Lyö kortin heti.</td><td>”Löit kuutosen.”</td></tr>
+    <tr><td>Arvoa on useita, ensimmäinen painallus</td><td>Valitsee arvon, mutta ei lyö vielä.</td><td>”2 kolmosta. Paina 3 uudelleen lyödäksesi kaikki tai L lyödäksesi yhden.”</td></tr>
+    <tr><td>Sama arvo toisen kerran</td><td>Lyö kaikki valitun arvon kortit.</td><td>”Löit 2 kolmosta.”</td></tr>
+    <tr><td>Valinnan jälkeen <kbd>L</kbd></td><td>Lyö yhden valitun arvon kortin.</td><td>”Löit kolmosen.”</td></tr>
+    <tr><td>Valinnan jälkeen toinen arvo</td><td>Uusi valinta korvaa edellisen, ja toimii kuten ensimmäinen painallus.</td><td>Uuden arvon mukainen</td></tr>
+    <tr><td>Arvoa ei ole</td><td>Ei tee mitään.</td><td>”Sinulla ei ole yhtään kasia.”</td></tr>
+    <tr><td>Kortti ei käy pinoon</td><td>Palvelin hylkää lyönnin.</td><td>”Kutonen ei käy, päällimmäisenä on kuningas.” tai ”Kuvakortti käy vasta seiskan päälle.”</td></tr>
+    <tr><td>Ei oma vuoro</td><td>Ei tee mitään.</td><td>”Ei sinun vuorosi. Vuorossa Liisa.”</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>Valinta ei vanhene ajan kuluessa, jotta ruudunlukijan käyttäjän ei tarvitse kiirehtiä. <kbd>Esc</kbd> poistaa valinnan.</li>
+  <li>Selain tarkistaa, käykö kortti, vain antaakseen nopean selityksen. Lopullisen tarkistuksen tekee palvelin.</li>
+  <li>Lyöntiä ei vahvisteta erikseen, koska nopeus oli tavoitteena. Väärää arvoa ei voi lyödä vahingossa, koska palvelin hylkää kortin, joka ei käy.</li>
+  <li><strong>Lomaketila:</strong> yksittäiset kirjaimet ovat NVDA:n ja JAWSin selaustilassa pikanavigointinäppäimiä. Pelinäkymä on <code>role="application"</code>-alueella kuten muissa peleissä, ja <code>ohje.html</code> neuvoo lomaketilan käytön.</li>
+</ul>
+
+<h2 id="alkuvaihto">Alkuvaihto: käsi- ja yläkorttien vaihtaminen</h2>
+<p>Ennen ensimmäistä lyöntiä peli on <code>setup</code>-vaiheessa. Pelaaja vaihtaa kortteja kahdella arvonäppäimellä: ensimmäinen arvo on käsikortti ja toinen yläkortti, ja ne vaihtavat paikkaa.</p>
+<p class="speech">Alkuvaihto. Kädessä nelonen, ysi, ässä. Yläkortit kutonen, rouva, kakkonen. Paina ensin käsikortin arvo ja sitten yläkortin arvo vaihtaaksesi ne. L, kun olet valmis.</p>
+<p>Esimerkki: <kbd>A</kbd> ja sitten <kbd>6</kbd>:</p>
+<p class="speech">Ässä yläkortiksi, kutonen käteen. Kädessä nelonen, kutonen, ysi. Yläkortit rouva, ässä, kakkonen.</p>
+<ul>
+  <li>Vaihtoja saa tehdä niin monta kuin haluaa. <kbd>Esc</kbd> peruu keskeneräisen vaihdon.</li>
+  <li><kbd>L</kbd> kertoo, että pelaaja on valmis: ”Olet valmis. Odotetaan: Mikko.” Kun kaikki ovat valmiita, peli alkaa ja aloittaja kerrotaan.</li>
+  <li>Muut pelaajat näkevät yläkortit vasta, kun kaikki ovat valmiita. Silloin keskeneräiset vaihdot eivät paljastu.</li>
+  <li>Palvelimella vaihto on yksi kutsu <code>swapSetup(playerId, handCardId, topCardId)</code>, ja valmius on <code>ready(playerId)</code>.</li>
+</ul>
+
+<h2 id="nakyma">Näkymä, hiiri ja kosketus</h2>
+<p>Näkymä rakennetaan Maijan pohjalle (<code>public/maija/css/maija.css</code>): samat värimuuttujat, tumma tila, <code>forced-colors</code>- ja <code>prefers-contrast</code>-tuki sekä korttikomponentti <code>card-display</code>. Kortit näyttävät oikeilta kortteilta, myös maineen, vaikka maalla ei ole pelissä merkitystä. Arvo on kortissa suurin ja selvin merkintä.</p>
+
+<h3>Pelinäkymän osat ylhäältä alas</h3>
+<div class="table-wrap">
+<table>
+  <caption>Mitä ruudulla näkyy</caption>
+  <thead><tr><th scope="col">Osa</th><th scope="col">Sisältö</th><th scope="col">Ruudunlukijalle</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">Vuoropalkki</th><td>”▶ Sinun vuorosi – päällimmäisenä 2 × kuningas” tai ”Vuorossa Liisa (yläkortit)”. Oma vuoro korostetaan värin lisäksi nuolella ja paksulla reunalla. Alkuvaihdossa: ”Alkuvaihto – valitse yläkorttisi. Odotetaan: Mikko.”</td><td>Sama tieto kuin <kbd>Alt+V</kbd></td></tr>
+    <tr><th scope="row">Pelaajat</th><td>Jokaisella pelaajalla on laatikko: nimi, käsikorttien määrä, kolme pientä yläkorttia kuvapuoli ylöspäin ja alakortit selkäpuolina. Vuorossa oleva korostetaan ▶-merkillä ja paksulla reunalla, ja pois päässeen laatikossa on katkoviiva ja sija.</td><td>Sama kuin <kbd>Alt+X</kbd></td></tr>
+    <tr><th scope="row">Pino</th><td>Keskellä suurena: päällimmäinen kortti ja sen alla porrastettuina 3 edellistä, jotta samojen korttien sarja näkyy. Alla teksti ”Pinossa 7 korttia” ja vihje ”Seuraavaksi käy: K, A, 2, 10”. Tyhjä pino näkyy katkoviivaisena paikkana: ”Pino on tyhjä – mikä tahansa käy”.</td><td>Sama kuin <kbd>Alt+P</kbd></td></tr>
+    <tr><th scope="row">Pakka ja kaadetut</th><td>Pakka selkäpuolisena pinona ja määrä numerona. Kaadetut kortit pienenä pinona sivussa. Kun pakka loppuu, sen paikalla lukee ”Pakka loppui”.</td><td>Sama kuin <kbd>Alt+P</kbd> ja <kbd>Alt+Y</kbd></td></tr>
+    <tr><th scope="row">Omat pöytäkortit</th><td>Kolme paikkaa vierekkäin: alakortti selkäpuolena ja yläkortti porrastettuna sen päällä kuten oikeassa pelissä. Kun pelataan alakortteja, seuraavaksi käännettävä (oikeanpuoleisin) on korostettu.</td><td>Sama kuin <kbd>Alt+T</kbd></td></tr>
+    <tr><th scope="row">Oma käsi</th><td>Kortit arvojärjestyksessä 3 … A ja kakkoset viimeisenä. Samanarvoiset kortit ovat vierekkäin. Kun käsikortteja ei ole, kädessä lukee ”Pelaat yläkorteilla”, ja yläkortit ovat napsautettavia.</td><td>Sama kuin <kbd>Alt+C</kbd> ja <kbd>Alt+G</kbd></td></tr>
+    <tr><th scope="row">Toimintopainikkeet</th><td>Ks. taulukko alla.</td><td>Tavallisia painikkeita</td></tr>
+    <tr><th scope="row">Tapahtumat</th><td>Näkyvä loki kuten Maijassa. Uusin tapahtuma näkyy myös vuoropalkin alla, esimerkiksi ”Mikko nosti pinon (8 korttia)”.</td><td>Ilmoitusjono</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Hiiri ja kosketus</h3>
+<ul>
+  <li><strong>Kortin napsautus valitsee arvon</strong> ja nostaa kaikki sen arvon kortit hieman ylös. Valinnan merkkinä on paksu reuna ja teksti ”Valittu”, ei pelkkä väri.</li>
+  <li><strong>Saman arvon toinen napsautus lyö kaikki</strong> sen arvon kortit, kuten näppäimistölläkin.</li>
+  <li>Hiirellä yksikin kortti vain valitaan eikä lyödä heti, koska kosketusnäytöllä napautus osuu helposti väärään korttiin. Näppäimistöllä lyönti on heti, koska näppäilijä valitsee arvon tarkoituksella.</li>
+  <li><strong>Alkuvaihto:</strong> napsauta käsikorttia ja sitten yläkorttia, niin ne vaihtavat paikkaa. Vetämistä ei käytetä, koska se on vaikeaa monille käyttäjille ja ruudunlukijalla mahdotonta.</li>
+  <li>Kortit ja painikkeet ovat vähintään 44 × 44 pikselin kokoisia. Kapealla näytöllä käsi rivittyy, ja pelaajalaatikot pienenevät niin, että pino ja käsi näkyvät ilman vieritystä.</li>
+</ul>
+
+<div class="table-wrap">
+<table>
+  <caption>Toimintopainikkeet</caption>
+  <thead><tr><th scope="col">Painike</th><th scope="col">Milloin käytössä</th><th scope="col">Näppäin</th></tr></thead>
+  <tbody>
+    <tr><td>Lyö 1</td><td>Arvo valittu</td><td><kbd>L</kbd></td></tr>
+    <tr><td>Lyö kaikki (2)</td><td>Valitulla arvolla on useita kortteja. Määrä näkyy painikkeessa.</td><td>arvo uudelleen</td></tr>
+    <tr><td>Nosta pino</td><td>Oma vuoro ja pinossa kortteja</td><td><kbd>N</kbd></td></tr>
+    <tr><td>Riskinosto</td><td>Oma vuoro, mikään käsikortti ei käy, pakassa kortteja</td><td><kbd>R</kbd></td></tr>
+    <tr><td>Käännä alakortti</td><td>Oma vuoro alakorttivaiheessa</td><td><kbd>L</kbd></td></tr>
+    <tr><td>Valmis</td><td>Alkuvaihto</td><td><kbd>L</kbd></td></tr>
+    <tr><td>Poista valinta</td><td>Arvo valittu</td><td><kbd>Esc</kbd></td></tr>
+  </tbody>
+</table>
+</div>
+<p>Painikkeissa näkyy näppäin, esimerkiksi ”Nosta pino (N)”, kuten Maijassa. Painikkeet eivät katoa eivätkä siirry, vaan käyttämättömät ovat himmennettyjä <code>aria-disabled</code>-tilassa. Näin painikkeet pysyvät samoilla paikoillaan eikä fokus katoa. Himmennetyn painikkeen napsautus kertoo syyn, esimerkiksi ”Pino on tyhjä.”</p>
+
+<h3>Tapahtumat näkyviksi</h3>
+<ul>
+  <li>Lyöty kortti liukuu pinoon, ja kaatuessa pino häviää lyhyen ”Kaatui!”-merkinnän kera. Pinoa nostettaessa kortit liukuvat nostajan laatikkoon. Kun <code>prefers-reduced-motion</code> on päällä, liikkeet jätetään pois ja vain merkintä näkyy.</li>
+  <li>Muiden siirrot näkyvät pelaajan laatikossa hetken: ”Löi 2 × 7”.</li>
+  <li>Äänet ovat samat kuin ruudunlukijan käyttäjälle.</li>
+</ul>
+
+<h3>Heikkonäköiset</h3>
+<ul>
+  <li><strong>Suuret kortit -asetus</strong> otsikkopalkissa Äänet- ja Puhesynteesi-asetusten vieressä. Se suurentaa kortit ja arvon ja jättää maasymbolin pieneksi kulmaan.</li>
+  <li>Sivu toimii 200 %:n ja 400 %:n zoomauksella ilman vaakavieritystä.</li>
+  <li>Värit ja kontrastit tarkistetaan WCAG AA -tason mukaan sekä vaalealla että tummalla teemalla. Vuoro, valinta ja käyttämättömät painikkeet erottuvat myös muodon tai tekstin perusteella, ei pelkästään värin.</li>
+  <li>Näkyvä fokusreuna kaikissa painikkeissa ja korteissa.</li>
+</ul>
+
+<h3>Ruudunlukija ja näkymä yhdessä</h3>
+<p>Kortit ovat Maijan tapaan <code>div</code>-elementtejä, joilla on piiloteksti, joten ruudunlukijan käyttäjän ei tarvitse kulkea niitä Tab-näppäimellä. Koristeelliset osat, kuten porrastetut pinon kortit ja selkäpuolet, ovat <code>aria-hidden</code>-tilassa, jotta samaa tietoa ei lueta kahdesti. Näkyvä tieto ja lukukomentojen tieto tulevat samasta näkymästä (<code>getView</code>), joten ne eivät voi olla ristiriidassa.</p>
+
+<h2 id="nappaimet">Kaikki näppäinkomennot</h2>
+<p>Komennot ovat muiden pelien mukaiset aina, kun merkitys on sama. Maakomentoja <kbd>Alt+A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> ja <kbd>Alt+Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> ei tarvita, koska mailla ei ole merkitystä.</p>
+
+<div class="table-wrap">
+<table>
+  <caption>Toiminnot</caption>
+  <thead><tr><th scope="col">Näppäin</th><th scope="col">Toiminto</th></tr></thead>
+  <tbody>
+    <tr><td>Arvo (<kbd>2</kbd>–<kbd>9</kbd>, <kbd>0</kbd>/<kbd>1</kbd>/<kbd>T</kbd>, <kbd>J</kbd> <kbd>Q</kbd> <kbd>K</kbd> <kbd>A</kbd>)</td><td>Lyö kortin tai valitsee arvon, ks. <a href="#lyonti">taulukko</a>. Alkuvaihdossa vaihtaa käsi- ja yläkortin.</td></tr>
+    <tr><td><kbd>L</kbd></td><td>Lyö yhden valitun arvon kortin. Alakorttivaiheessa kääntää seuraavan alakortin. Alkuvaihdossa: valmis.</td></tr>
+    <tr><td><kbd>N</kbd></td><td>Nosta pino. Sallittu omalla vuorolla aina, kun pinossa on kortteja, myös silloin, kun jokin kortti kävisi. Tyhjällä pinolla: ”Pino on tyhjä.”</td></tr>
+    <tr><td><kbd>R</kbd></td><td>Riskinosto. Sallittu, kun mikään käsikortti ei käy ja pakassa on kortteja.</td></tr>
+    <tr><td><kbd>Esc</kbd></td><td>Poista valinta.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<div class="table-wrap">
+<table>
+  <caption>Lukukomennot</caption>
+  <thead><tr><th scope="col">Näppäin</th><th scope="col">Lukee</th><th scope="col">Muissa peleissä</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Alt+C</kbd></td><td>Pelattavien korttien arvot alhaalta ylöspäin ilman maita, samanarvoiset ryhmiteltyinä: ”2 kolmosta, kutonen, ysi, kymppi, jätkä, ässä, kakkonen.” Ryhmittely pitää luettelon lyhyenä, vaikka kädessä olisi paljon kortteja pinon noston jälkeen. Kakkonen luetaan viimeisenä, koska se on erikoiskortti. Yläkorttivaiheessa luetaan yläkortit, ja alakorttivaiheessa: ”Alakortteja 2. Ne pelataan sokkona.”</td><td>pelikohtainen lisätieto</td></tr>
+    <tr><td><kbd>Alt+G</kbd></td><td>Sama kuin <kbd>Alt+C</kbd>, mutta aina käsikortit. Sama näppäin kuin muissa peleissä, jotta tottumus ei petä.</td><td>koko käsi</td></tr>
+    <tr><td><kbd>Alt+T</kbd></td><td>Omat pöytäkortit: ”Yläkortit vitonen, jätkä, ässä. Alakortteja 3.”</td><td>uusi</td></tr>
+    <tr><td><kbd>Alt+P</kbd></td><td>Pino ja pakka: ”Pinossa 7 korttia. Päällimmäisenä 2 kuningasta. Seuraavaksi käy kuningas, ässä, 2 tai 10. Pakassa 12 korttia.”</td><td>pöytä</td></tr>
+    <tr><td><kbd>Alt+X</kbd></td><td>Pelaajat vuorojärjestyksessä: ”Sinulla 4 käsikorttia. Mikko: 3 käsikorttia, yläkortit 2 kasia, rouva, 3 alakorttia. Liisa: …”</td><td>korttimäärät</td></tr>
+    <tr><td><kbd>Alt+V</kbd></td><td>Kenen vuoro ja mistä hän pelaa: ”Vuorossa Liisa, pelaa yläkorteilla.”</td><td>sama</td></tr>
+    <tr><td><kbd>Alt+Y</kbd></td><td>Yhteenveto: pöytäkoodi, jakaja, pakan koko, pois päässeet ja sijat.</td><td>sama</td></tr>
+    <tr><td><kbd>Alt+I</kbd></td><td>Toista viimeisin ilmoitus.</td><td>sama</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>Testattava:</strong> <kbd>Alt+T</kbd> avaa Firefoxissa Työkalut-valikon. Maija estää jo <kbd>Alt+F</kbd>:n ja <kbd>Alt+V</kbd>:n oletustoiminnon (<code>preventDefault</code>). Sama varmistetaan <kbd>Alt+T</kbd>:lle NVDA:lla ja JAWSilla. Jos esto ei toimi, varakomento on <kbd>Alt+B</kbd>.</p>
+
+<h2 id="ilmoitukset">Ilmoitukset ja äänet</h2>
+<p>Arvojen nimet ovat puheessa sanoina, koska ne erottuvat paremmin kuin numerot: kakkonen, kolmonen, nelonen, vitonen, kutonen, seiska, kasi, ysi, kymppi, jätkä, rouva, kuningas, ässä. Kaikissa korttiluetteloissa samanarvoiset kortit ryhmitellään määrän kanssa: ”2 kolmosta, kutonen, 3 jätkää”. Yksittäinen kortti sanotaan ilman määrää. Muotoilu tehdään yhdessä paikassa, <code>saannot.js</code>-tiedoston funktiossa <code>formatRanks</code>, jotta kaikki komennot ja ilmoitukset puhuvat samalla tavalla.</p>
+
+<div class="table-wrap">
+<table>
+  <caption>Pelitapahtumat ja niiden tekstit (sinä / muut)</caption>
+  <thead><tr><th scope="col">Tapahtuma</th><th scope="col">Sinulle</th><th scope="col">Muille</th></tr></thead>
+  <tbody>
+    <tr><td><code>start</code></td><td colspan="2">”Peli alkoi. Pelaajat: … Jakaja: Mikko. Pienin käsikortti on Liisalla, hän aloittaa.” Jos aloittaja olet sinä: ”Sinulla on pienin käsikortti, kolmonen. Aloita.”</td></tr>
+    <tr><td><code>play</code></td><td>”Löit 2 kolmosta. Nostit kutosen ja kuninkaan.”</td><td>”Liisa löi 2 kolmosta.”</td></tr>
+    <tr><td><code>play</code> kakkonen</td><td>”Löit kakkosen. Jatka, mikä tahansa käy.”</td><td>”Liisa löi kakkosen ja jatkaa.”</td></tr>
+    <tr><td><code>play</code> yläkortista</td><td>”Löit yläkortin ässä.”</td><td>”Liisa löi yläkortin ässä.”</td></tr>
+    <tr><td><code>flip</code></td><td>”Käänsit alakortin: ysi. Se kävi.” tai ”Käänsit alakortin: nelonen. Se ei käynyt.”</td><td>”Liisa käänsi alakortin: ysi.”</td></tr>
+    <tr><td><code>clear</code></td><td>”Kymppi kaatoi pinon. Jatka.” / ”Neljä seiskaa kaatoi pinon. Jatka.”</td><td>”Kymppi kaatoi pinon. Liisa jatkaa.”</td></tr>
+    <tr><td><code>risk</code></td><td>”Riskinosto: jätkä. Se kävi, ja löit sen.” / ”Riskinosto: nelonen. Se ei käynyt.”</td><td>”Mikko teki riskinoston: jätkä kävi.”</td></tr>
+    <tr><td><code>pickup</code></td><td>”Nostit pinon, 8 korttia.”</td><td>”Mikko nosti pinon, 8 korttia.”</td></tr>
+    <tr><td><code>deck-empty</code></td><td colspan="2">”Pakka loppui.”</td></tr>
+    <tr><td><code>source</code></td><td>”Kätesi on tyhjä. Pelaat nyt yläkorteilla: …”</td><td>”Liisa pelaa nyt yläkorteilla.”</td></tr>
+    <tr><td><code>out</code></td><td>”Pääsit pois pelistä sijalle 1!”</td><td>”Liisa pääsi pois pelistä sijalle 1.”</td></tr>
+    <tr><td><code>over</code></td><td colspan="2">”Peli päättyi. Häviäjä: Robotti 2. Sijoitukset: 1. Liisa, 2. Mikko, …”</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Vuoroilmoitus</h3>
+<p>Kun oma vuoro alkaa, kuuluu vuoroääni ja ilmoitus, jossa on myös pinon päällimmäinen kortti, koska sitä tarvitaan jokaisessa päätöksessä:</p>
+<p class="speech">Sinun vuorosi. Päällimmäisenä 2 kuningasta.</p>
+<p class="speech">Sinun vuorosi. Pino on tyhjä.</p>
+<p>Ilmoitus ei kerro, mitkä omat kortit käyvät. Sen saa selville komennoilla <kbd>Alt+C</kbd> ja <kbd>Alt+P</kbd>. Oma siirto, nostetut kortit ja seuraava vuoroilmoitus luetaan yhtenä ryhmänä kuten Maijan <code>flushOwnMove</code>-funktiossa.</p>
+
+<h3>Äänet</h3>
+<ul>
+  <li><code>deal.mp3</code>: peli alkaa.</li>
+  <li><code>kaada.mp3</code>: pino kaatuu kympillä tai neljällä samalla.</li>
+  <li><code>nosta.mp3</code>: joku nostaa pinon.</li>
+  <li>Vuoroääni: sama 660 Hz:n oskillaattoriääni kuin Maijassa.</li>
+</ul>
+
+<h2 id="palvelin">Palvelin: pelilogiikka ja protokolla</h2>
+
+<h3><code>chinahand/game.js</code></h3>
+<pre><code>class Game {
+  constructor(players, { rng, dealerIndex })   // jakaa, phase 'setup'
+  startInfo()
+  swapSetup(playerId, handCardId, topCardId)  // vain setup-vaiheessa
+  ready(playerId)                             // kaikki valmiit → phase 'play', aloittaja
+  play(playerId, cardIds)        // samanarvoiset kortit kädestä tai yläkorteista
+  flip(playerId)                 // alakorttivaihe: kääntää oikeanpuoleisimman
+  riskDraw(playerId)             // kädessä ei sopivaa, pakkaa jäljellä
+  pickUp(playerId)               // ei sopivaa korttia → pino käteen
+  getView(viewerId)
+  static publicEvent(event, viewerId)
+}</code></pre>
+<p>Jokainen metodi palauttaa tapahtumalistan kuten Maijassa, esimerkiksi <code>[play, draw, clear, out]</code>. Virheet ovat <code>GameError</code>-olioita, joiden suomenkielinen viesti näytetään sellaisenaan.</p>
+<p>Säännön ydin on yhteisessä <code>public/chinahand/js/saannot.js</code>-tiedostossa (UMD kuten <code>kortit.js</code>), jotta palvelin, robotti ja selain käyttävät samaa logiikkaa:</p>
+<pre><code>RANK_ORDER = ['3','4','5','6','7','8','9','10','J','Q','K','A']   // 2 erikseen
+canPlay(rank, pile)       // tyhjä pino, 2, 10, kuvakorttisääntö, sama tai suurempi
+clearsPile(rank, pile, count)  // kymppi tai neljä samaa peräkkäin
+allowedRanks(pile)        // Alt+P-komennon ”seuraavaksi käy”
+sortRanks(cards)          // Alt+C: 3 … A, kakkoset viimeisenä
+rankWord(rank, count)     // ”kolmonen”, ”2 kolmosta”
+formatRanks(cards)        // ”2 kolmosta, kutonen, ässä”: kaikki luettelot</code></pre>
+
+<h3>Näkymä (<code>getView</code>)</h3>
+<pre><code>{
+  phase: 'setup' | 'play' | 'over',
+  hand: [...],                     // vain katsojan oma, arvojärjestyksessä
+  myTop: [...], myBottomCount,     // omat pöytäkortit
+  source: 'hand' | 'top' | 'bottom',
+  readyIds: [...],                 // setup-vaiheessa
+  players: [{ id, name, handCount, top, bottomCount, out, place }],
+                                   // top on muille tyhjä, kunnes kaikki ovat valmiita
+  pile: { count, topRank, topRun,  // topRun = montako samaa päällimmäisenä
+          recent: [...] },         // 4 päällimmäistä korttia näkymän porrastusta varten
+  discardCount,                    // kaadetut kortit
+  deckCount, currentId, dealerId,
+  allowedActions: ['swap', 'ready', 'play', 'flip', 'risk', 'pick-up'],
+  lastPlay, finishOrder, loserId
+}</code></pre>
+<p>Pinon kortit ovat julkisia, koska kaikki näkivät ne lyötäessä. Muiden käsikortit ja kaikkien alakortit eivät näy kenellekään.</p>
+
+<h3>Socket.IO-tapahtumat</h3>
+<div class="table-wrap">
+<table>
+  <caption>Selaimelta palvelimelle (odotushuoneen tapahtumat ovat samat kuin Maijassa)</caption>
+  <thead><tr><th scope="col">Tapahtuma</th><th scope="col">Data</th><th scope="col">Kutsuu</th></tr></thead>
+  <tbody>
+    <tr><td><code>swap-setup</code></td><td><code>{ handCardId, topCardId }</code></td><td><code>game.swapSetup</code></td></tr>
+    <tr><td><code>ready</code></td><td><code>{}</code></td><td><code>game.ready</code></td></tr>
+    <tr><td><code>play</code></td><td><code>{ cardIds }</code></td><td><code>game.play</code></td></tr>
+    <tr><td><code>flip</code></td><td><code>{}</code></td><td><code>game.flip</code></td></tr>
+    <tr><td><code>risk</code></td><td><code>{}</code></td><td><code>game.riskDraw</code></td></tr>
+    <tr><td><code>pick-up</code></td><td><code>{}</code></td><td><code>game.pickUp</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p>Selain lähettää korttien tunnisteet (<code>cardIds</code>) eikä pelkkää arvoa. Se valitsee arvon kortit omasta näkymästään, jotta palvelimen rajapinta pysyy samanlaisena kuin muissa peleissä. Palvelimelta tulevat samat <code>state</code>, <code>game-event</code>, <code>action-error</code>, <code>joined</code> ja muut tapahtumat kuin Maijassa.</p>
+
+<h2 id="robotti">Robotti</h2>
+<p>Robotti näkee vain oman näkymänsä. Ensimmäisessä versiossa yksinkertaiset säännöt riittävät:</p>
+<ul>
+  <li><strong><code>decideSetup</code>:</strong> yläkortteihin valitaan kolme parasta korttia kuudesta: kakkoset, kympit ja suurimmat. Pienet kortit jäävät käteen, ja robotti on sen jälkeen heti valmis.</li>
+  <li><strong><code>decidePlay</code>:</strong> lyödään pienin sopiva tavallinen kortti, ja kaikki sen arvon kortit kerralla. Kakkoset ja kympit säästetään hätätilanteisiin. Neljännen saman kortin pinon kaatamiseksi robotti lyö aina, kun voi.</li>
+  <li><strong>Ei sopivaa korttia:</strong> robotti tekee riskinoston aina, kun pakkaa on jäljellä. Muuten se nostaa pinon.</li>
+  <li><strong>Alakortit:</strong> robotti kääntää kortin, koska muuta vaihtoehtoa ei ole.</li>
+  <li><strong>Varmistus:</strong> jos palvelin hylkää päätöksen, robotti tekee satunnaisen sallitun siirron kuten Maijassa. Pinon nostaminen on aina sallittu, joten peli ei voi jumittua.</li>
+</ul>
+
+<h2 id="tiedostot">Tiedostot</h2>
+<pre><code>chinahand/
+  game.js            pelilogiikka
+  game.test.js
+  robotti.js
+  robotti.test.js
+  socket.js          attach(io, { app }) → nimiavaruus /chinahand
+  socket.test.js
+public/chinahand/
+  index.html         kopio Maijan rungosta: aloitus, odotushuone, peli, loki
+  ohje.html          säännöt, näppäinkomennot ja lomaketila
+  css/chinahand.css
+  js/saannot.js      UMD: canPlay, clearsPile, allowedRanks, sortRanks, rankWord, formatRanks
+  js/chinahand.js</code></pre>
+<ul>
+  <li><code>server.js</code>-tiedostoon lisätään rivi <code>require('./chinahand/socket').attach(io, { app });</code> muiden pelien rivien perään.</li>
+  <li>Testitiedostot lisätään käsin <code>package.json</code>:n <code>test</code>-skriptiin. Samalla korjataan skriptin nykyinen virhe: kahden viimeisen tiedoston välistä puuttuu välilyönti (<code>lib/dummy-sees-declarer.test.jstestityokalu/tarkistimet.test.js</code>).</li>
+  <li><code>localStorage</code>-avaimet saavat etuliitteen <code>chinahand-</code>.</li>
+  <li>Bridgen etusivulle <code>public/index.html</code> lisätään painike <code>navigate('/chinahand/')</code> ja lyhyt kuvaus muiden pelien tapaan.</li>
+</ul>
+
+<h2 id="testaus">Testaus</h2>
+<ul>
+  <li><strong><code>saannot</code>:</strong> sama tai suurempi käy; kakkonen käy kaiken päälle ja kaiken voi lyödä kakkosen päälle; kymppi kaataa myös tyhjän pinon; neljä samaa kaatuu yhdeltä tai usealta pelaajalta, mutta kakkonen välissä katkaisee; kuvakortti käy tyhjään pinoon sekä seiskan ja kakkosen päälle, mutta ei kutosen päälle; <code>sortRanks</code> laittaa kakkoset viimeiseksi; <code>formatRanks</code> ryhmittelee samanarvoiset (”2 kolmosta, kutonen”) ja taivuttaa kaikki arvot oikein, myös ”2 kymppiä”, ”3 rouvaa” ja ”4 ässää”.</li>
+  <li><strong><code>game.test.js</code>:</strong> jako 2–5 pelaajalle (3 + 3 + 3, pakka oikean kokoinen); alkuvaihto ja valmius; aloittaja ja tasatilanne; nosto kolmeen; riskinosto onnistuu ja epäonnistuu; pinon saa nostaa myös, kun sopiva kortti on, mutta tyhjän pinon nosto hylätään; lähde vaihtuu kädestä yläkortteihin ja alakortteihin ja takaisin käteen pinon noston jälkeen; alakortit käännetään oikealta vasemmalle; kaatanut pelaaja jatkaa; kakkosen lyönyt jatkaa, ja jos kakkonen oli viimeinen kortti, vuoro siirtyy seuraavalle; pois päässeet ohitetaan; peli päättyy, kun yksi on jäljellä.</li>
+  <li><strong>Salaisuus:</strong> <code>getView</code> ei paljasta muiden käsikortteja eikä kenenkään alakortteja. Yläkortit näkyvät muille vasta alkuvaihdon jälkeen.</li>
+  <li><strong>Robotit:</strong> 1 000 pelkkien robottien peliä kiinteällä siemenellä päättyy, eikä yksikään robotin siirto hylätä.</li>
+  <li><strong>Näkevä pelaaja:</strong> koko peli pelataan pelkällä hiirellä ja pelkällä kosketuksella puhelimessa; alkuvaihto napsauttamalla; 200 %:n ja 400 %:n zoomaus; tumma teema, Windowsin suuri kontrasti (<code>forced-colors</code>) ja Suuret kortit -asetus; liikkeet poissa, kun <code>prefers-reduced-motion</code> on päällä.</li>
+  <li><strong>Käsin NVDA:lla ja JAWSilla:</strong> arvonäppäimet toimivat lomaketilassa; kaksoispainallus lyö kaikki; <kbd>Alt+T</kbd> ei avaa selaimen valikkoa; vuoroilmoitus kertoo päällimmäisen kortin.</li>
+</ul>
+
+<h2 id="avoimet">Avoimet kysymykset</h2>
+<p>Nämä kannattaa lukita ennen koodausta. Ehdotettu oletus on mainittu ensimmäisenä.</p>
+
+<div class="open-q">
+  <h3>1. Onko ässä kuvakortti</h3>
+  <p>Kuvakorttisääntö on päätetty: kuvakortti käy tyhjään pinoon ja muuten vasta seiskan päälle. Avoimeksi jää, koskeeko sääntö myös ässää. <strong>Ehdotus:</strong> koskee, eli ässä käy kuten jätkä, rouva ja kuningas.</p>
+</div>
+
+<div class="open-q">
+  <h3>2. Kuka jatkaa kaatamisen jälkeen</h3>
+  <p><strong>Ehdotus:</strong> kaatanut pelaaja lyö heti uudestaan tyhjään pinoon. Jos hänellä ei ole enää kortteja, vuoro siirtyy seuraavalle. Vaihtoehto: vuoro siirtyy aina seuraavalle.</p>
+</div>
+
+<div class="open-q">
+  <h3>3. Pelin loppu ja yläkortit</h3>
+  <ul>
+    <li><strong>Ehdotus:</strong> peli jatkuu, kunnes jäljellä on yksi häviäjä. Vaihtoehto: peli päättyy, kun ensimmäinen pääsee pois.</li>
+    <li>Saako samanarvoisia yläkortteja lyödä kerralla? <strong>Ehdotus:</strong> saa. Käsikortteja ja yläkortteja ei saa yhdistää samaan lyöntiin.</li>
+    <li>Jos käännetty alakortti ei käy, nostetaanko pino ja alakortti? <strong>Ehdotus:</strong> nostetaan.</li>
+  </ul>
+</div>
+
+<h2 id="jarjestys">Toteutusjärjestys</h2>
+
+<div class="phase">
+  <h3>Vaihe 1: Säännöt ja pelilogiikka</h3>
+  <p><code>saannot.js</code>, <code>chinahand/game.js</code> ja niiden testit.</p>
+  <p class="done-when">Valmis, kun pelin voi pelata testeissä alusta loppuun, myös alkuvaihto, riskinosto ja alakortit.</p>
+</div>
+<div class="phase">
+  <h3>Vaihe 2: Robotti ja Socket.IO</h3>
+  <p><code>robotti.js</code>, <code>socket.js</code> ja liitos <code>server.js</code>-tiedostoon. Pöydät tulevat valmiista <code>korttipelit/poydat.js</code>-tiedostosta.</p>
+  <p class="done-when">Valmis, kun 1 000 pelkkien robottien peliä päättyy ilman hylättyjä siirtoja.</p>
+</div>
+<div class="phase">
+  <h3>Vaihe 3: Selainohjelma</h3>
+  <p>Aloitussivu ja odotushuone kopioidaan Maijasta. Sen jälkeen tehdään näkymä (pelaajat, pino, pakka, pöytäkortit, käsi ja painikkeet), alkuvaihto, arvonäppäimet, hiiri ja kosketus, lukukomennot ja ilmoitukset.</p>
+  <p class="done-when">Valmis, kun peli on pelattavissa robotteja vastaan sekä pelkällä näppäimistöllä ja ruudunlukijalla että pelkällä hiirellä tai kosketuksella.</p>
+</div>
+<div class="phase">
+  <h3>Vaihe 4: Ohje ja linkit</h3>
+  <p><code>ohje.html</code> (säännöt, näppäinkomennot, lomaketila), linkki Bridgen etusivulta sekä NVDA- ja JAWS-testaus.</p>
+</div>
+</main>
+
+<footer>
+  <p>Suunnitelma perustuu käyttäjän antamiin sääntöihin ja näppäinehdotuksiin sekä tiedostoihin <code>maija/game.js</code>, <code>maija/socket.js</code>, <code>korttipelit/poydat.js</code>, <code>public/korttipelit/kortit.js</code> ja <code>public/maija/js/maija.js</code>. Laadittu 11.12.2026.</p>
+</footer>
+</body>
+</html>

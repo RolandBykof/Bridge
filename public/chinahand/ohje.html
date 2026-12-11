@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ohje – China hand</title>
+    <link rel="stylesheet" href="css/chinahand.css">
+    <style>
+        .guide p, .guide li { max-width: 42rem; }
+        .guide table { border-collapse: collapse; width: 100%; background: var(--surface); }
+        .guide th, .guide td { border: 1px solid var(--rule); padding: .5rem .75rem; text-align: left; vertical-align: top; }
+        .guide thead th { background: var(--area-bg); }
+        .table-wrap { overflow-x: auto; }
+        kbd { font-family: Consolas, "Courier New", monospace; border: 1px solid var(--area-border); border-bottom-width: 2px; border-radius: 4px; padding: 0 .3em; }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Siirry sisältöön</a>
+    <header class="site-header">
+        <h1>China hand – ohje</h1>
+        <nav aria-label="Takaisin" class="header-tools"><a href="index.html">Takaisin peliin</a></nav>
+    </header>
+    <main id="main" class="guide">
+        <h2>Ruudunlukijan käyttäjille</h2>
+        <p>Peli toimii parhaiten, kun ruudunlukuohjelman <strong>lomaketila</strong> on päällä. Silloin pelin yhden näppäimen komennot, kuten <kbd>5</kbd>, <kbd>K</kbd> tai <kbd>L</kbd>, menevät peliin eivätkä ruudunlukijalle. NVDA:ssa lomaketila kytketään päälle ja pois näppäimillä <kbd>Insert</kbd>+<kbd>Välilyönti</kbd>, JAWSissa näppäimillä <kbd>Insert</kbd>+<kbd>Z</kbd>.</p>
+        <p>Mailla ei ole pelissä merkitystä, joten peli kertoo korteista vain arvot. Samanarvoiset kortit luetaan ryhmänä, esimerkiksi ”2 kolmosta, kutonen, ässä”.</p>
+
+        <h2>Säännöt</h2>
+        <h3>Kortit ja jako</h3>
+        <ul>
+            <li>Peliä pelataan 52 kortin pakalla, ja siihen tarvitaan 2–5 pelaajaa.</li>
+            <li>Arvojärjestys on 3, 4, 5, 6, 7, 8, 9, 10, jätkä, rouva, kuningas, ässä. Kolmonen on pienin ja ässä suurin. Kakkonen on erikoiskortti. Mailla ei ole merkitystä.</li>
+            <li>Jokainen saa kolme <strong>alakorttia</strong> kuvapuoli alaspäin, niiden päälle kolme <strong>yläkorttia</strong> kuvapuoli ylöspäin ja kolme <strong>käsikorttia</strong>. Yläkortit näkyvät kaikille.</li>
+            <li><strong>Alkuvaihto:</strong> ennen peliä saat vaihtaa käsi- ja yläkorttejasi keskenään. Peli alkaa, kun kaikki ovat valmiita. Muiden yläkortit näkyvät vasta silloin.</li>
+        </ul>
+        <h3>Pelin kulku</h3>
+        <ul>
+            <li>Pienimmän käsikortin omistaja aloittaa ja lyö sen arvon. Kakkosta ja kymppiä ei lasketa pienimmäksi. Jos pienin kortti on usealla, aloittaa se, joka on ensimmäisenä jakajasta seuraava.</li>
+            <li>Vuoro kiertää myötäpäivään. Pinoon lyödään yksi tai useampi samanarvoinen kortti, jonka arvo on sama tai suurempi kuin päällimmäisen kortin.</li>
+            <li><strong>Kakkonen</strong> käy minkä tahansa kortin päälle, ja sen päälle käy mikä tahansa kortti. Kakkosen lyönyt pelaaja jatkaa heti itse.</li>
+            <li><strong>Kymppi</strong> käy minkä tahansa kortin päälle ja kaataa pinon. Kaadetut kortit siirretään pois pelistä.</li>
+            <li><strong>Neljä samaa:</strong> kun pinon päällä on neljä peräkkäistä samanarvoista korttia, pino kaatuu. Kortit voivat tulla eri pelaajilta.</li>
+            <li>Pinon kaatanut pelaaja jatkaa ja lyö tyhjään pinoon.</li>
+            <li><strong>Kuvakortit</strong> (jätkä, rouva, kuningas ja ässä) käyvät tyhjään pinoon. Jos pinossa on kortteja, kuvakortti käy vasta seiskan päälle, eli päällimmäisen kortin on oltava 7 tai suurempi. Kakkosen päälle käy myös kuvakortti.</li>
+            <li>Kun kädessä on lyönnin jälkeen alle kolme korttia, käteen nostetaan automaattisesti pakasta kolmeen asti, niin kauan kuin pakassa on kortteja.</li>
+            <li>Jos mikään korttisi ei käy, nostat koko pinon käteesi, ja vuoro siirtyy seuraavalle. Pinon saa nostaa omalla vuorolla myös vapaaehtoisesti.</li>
+            <li><strong>Riskinosto:</strong> jos mikään käsikortti ei käy ja pakassa on kortteja, voit nostaa pakasta kortin. Jos se käy, se lyödään heti. Jos ei, nostat pinon ja sen kortin.</li>
+        </ul>
+        <h3>Pakan loputtua</h3>
+        <ul>
+            <li>Ensin pelataan käsikortit loppuun, sitten yläkortit.</li>
+            <li>Lopuksi alakortit käännetään sokkona yksi kerrallaan oikealta vasemmalle. Jos käännetty kortti ei käy, nostat pinon ja sen kortin käteesi.</li>
+            <li>Jos joudut nostamaan pinon, pelaat taas käsikorttisi ennen pöydän kortteja.</li>
+            <li>Kun kaikki korttisi ovat loppuneet, pääset pois pelistä. Peli jatkuu, kunnes jäljellä on yksi pelaaja. Hän häviää.</li>
+        </ul>
+
+        <h2>Pöydät ja robotit</h2>
+        <ul>
+            <li><strong>Luo pöytä</strong> antaa nelinumeroisen pöytäkoodin. Anna koodi muille, tai kopioi linkki painikkeella <em>Kopioi linkki</em>.</li>
+            <li>Vain <strong>pöydän luoja</strong> voi lisätä ja poistaa robotteja sekä aloittaa ja keskeyttää pelin.</li>
+            <li>Peliin tarvitaan vähintään kaksi pelaajaa, ja heistä yhden on oltava ihminen. Robotit tekevät alkuvaihdon heti.</li>
+            <li><strong>Robottien nopeus</strong> määrää, kauanko robotti odottaa ennen siirtoaan. Odotusaikaan lisätään edellisen ilmoituksen lukemiseen kuluva aika.</li>
+            <li>Jos lataat sivun uudelleen, palaat samaan pöytään ja samalle paikalle.</li>
+        </ul>
+
+        <h2>Kortin lyöminen näppäimistöllä</h2>
+        <p>Kortti valitaan pelkällä arvolla. Kymppi on <kbd>0</kbd>, <kbd>1</kbd> tai <kbd>T</kbd>, jätkä <kbd>J</kbd>, rouva <kbd>Q</kbd>, kuningas <kbd>K</kbd> ja ässä <kbd>A</kbd>. Muut arvot ovat numeroina <kbd>2</kbd>–<kbd>9</kbd>.</p>
+        <ul>
+            <li>Jos arvoa on sinulla <strong>yksi kortti</strong>, arvon painallus lyö sen heti.</li>
+            <li>Jos arvoa on <strong>useita</strong>, ensimmäinen painallus kertoo määrän. Saman arvon toinen painallus lyö kaikki, ja <kbd>L</kbd> lyö vain yhden.</li>
+            <li>Kun pelaat yläkorteilla, arvonäppäimet koskevat yläkortteja.</li>
+            <li>Alakorttivaiheessa <kbd>L</kbd> kääntää seuraavan alakortin.</li>
+            <li><strong>Alkuvaihdossa</strong> paina ensin käsikortin arvo ja sitten yläkortin arvo, niin ne vaihtavat paikkaa. Paina <kbd>L</kbd>, kun olet valmis.</li>
+        </ul>
+
+        <h2>Kaikki näppäinkomennot</h2>
+        <p>Komennot eivät toimi, kun kirjoitat tekstikenttään.</p>
+        <div class="table-wrap">
+        <table>
+            <caption class="sr-only">Näppäinkomennot</caption>
+            <thead><tr><th scope="col">Näppäin</th><th scope="col">Toiminto</th></tr></thead>
+            <tbody>
+                <tr><td>Arvo, esim. <kbd>5</kbd> tai <kbd>K</kbd></td><td>Lyö kortin tai valitsee arvon. Alkuvaihdossa vaihtaa käsikortin ja yläkortin.</td></tr>
+                <tr><td><kbd>L</kbd></td><td>Lyö yhden valitun arvon kortin. Alakorttivaiheessa kääntää seuraavan alakortin. Alkuvaihdossa: olen valmis.</td></tr>
+                <tr><td><kbd>N</kbd></td><td>Nosta pino.</td></tr>
+                <tr><td><kbd>R</kbd></td><td>Riskinosto.</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Poista valinta.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>C</kbd></td><td>Lue kortit, joilla nyt pelaat, pienimmästä suurimpaan. Kakkoset luetaan viimeisenä.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>G</kbd></td><td>Lue käsikortit.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>T</kbd></td><td>Lue omat yläkortit ja alakorttien määrä. Jos selaimesi valikko avautuu, käytä komentoa <kbd>Alt</kbd>+<kbd>B</kbd>.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>P</kbd></td><td>Pino ja pakka: montako korttia pinossa on, mikä on päällimmäisenä, mitkä arvot käyvät seuraavaksi ja montako korttia pakassa on.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>X</kbd></td><td>Pelaajat vuorojärjestyksessä: käsikorttien määrä, yläkortit ja alakorttien määrä.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>V</kbd></td><td>Kenen vuoro on ja millä korteilla hän pelaa.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>Y</kbd></td><td>Yhteenveto: pöytäkoodi, jakaja, pakka, kaadetut kortit ja pois päässeet.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>I</kbd></td><td>Toista viimeisin ilmoitus.</td></tr>
+            </tbody>
+        </table>
+        </div>
+
+        <h2>Hiiri ja kosketusnäyttö</h2>
+        <ul>
+            <li>Napsauta korttia, niin sen arvo valitaan. Valitut kortit nousevat ylös, ja niissä on paksu reuna ja teksti ”Valittu”.</li>
+            <li>Napsauta samaa arvoa uudelleen, niin kaikki sen arvon kortit lyödään. Painike <em>Lyö 1</em> lyö vain yhden.</li>
+            <li>Hiirellä yksikin kortti vain valitaan eikä lyödä heti, jotta väärä napautus ei lyö korttia.</li>
+            <li>Painikkeet <em>Nosta pino</em>, <em>Riskinosto</em>, <em>Käännä alakortti</em> ja <em>Valmis</em> tekevät saman kuin näppäimet. Jos painike on himmennetty, sen napsautus kertoo syyn.</li>
+            <li>Alkuvaihdossa napsauta ensin käsikorttia ja sitten yläkorttia, niin ne vaihtavat paikkaa.</li>
+        </ul>
+
+        <h2>Mitä ruudulla näkyy</h2>
+        <ul>
+            <li>Ylhäällä on vuoropalkki. Kun on sinun vuorosi, palkki on sininen, siinä on ▶-merkki, ja kuuluu merkkiääni.</li>
+            <li>Pelaajien laatikoissa näkyvät käsikorttien määrä, yläkortit ja alakorttien määrä. Vuorossa olevan laatikossa on paksu reuna ja teksti ”▶ VUOROSSA”.</li>
+            <li>Pinon päällimmäinen kortti näkyy suurena ja edelliset sen vieressä porrastettuina. Pinon alla kerrotaan, mitkä arvot käyvät seuraavaksi.</li>
+            <li>Omat pöytäkortit näkyvät kuten oikeassa pelissä: alakortti selkäpuoli ylöspäin ja yläkortti sen päällä.</li>
+        </ul>
+
+        <h2>Asetukset</h2>
+        <p><em>Äänet</em> kytkee pelin äänet päälle ja pois. <em>Puhesynteesi</em> lukee ilmoitukset selaimen suomenkielisellä puheella. Jos käytät ruudunlukijaa, puhesynteesi kannattaa pitää pois päältä. <em>Suuret kortit</em> suurentaa kortit ja niiden arvot.</p>
+    </main>
+</body>
+</html>

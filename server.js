@@ -31,6 +31,8 @@ require('./ristiseiska/socket').attach(io, { app });
 require('./hertta/socket').attach(io, { app });
 // Kasino: nimiavaruus /kasino ja sivu /kasino/ (kansiot kasino/ ja public/kasino/).
 require('./kasino/socket').attach(io, { app });
+// China hand: nimiavaruus /chinahand ja sivu /chinahand/ (kansiot chinahand/ ja public/chinahand/).
+require('./chinahand/socket').attach(io, { app });
 
 // Server state
 const tables = new Map(); // Active tables by code
