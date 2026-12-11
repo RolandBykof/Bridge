@@ -71,6 +71,9 @@
         lastAnnouncement: '',
         previousTurnKey: null,
         lastMoves: {},           // pelaajan viimeisin siirto näkyväksi laatikkoon
+        lastEventGroup: [],      // viimeisimmän siirron tekstit yhdessä (vuoropalkin alla)
+        failedReveal: null,      // { playerId } kun käännetty tai riskinostettu kortti ei käynyt
+        markedCard: null,        // { id, label } omaan käteen tullut käännetty tai riskinostettu kortti
         lastPileCount: 0,
         soundOn: storage.get('chinahand-sound', 'on') === 'on',
         speechOn: storage.get('chinahand-speech', 'off') === 'on',
@@ -434,7 +437,7 @@
     function shortMove(e) {
         switch (e.type) {
             case 'play': return `Löi ${e.count > 1 ? `${e.count} × ` : ''}${S.shortRank(e.rank)}`;
-            case 'risk': return e.ok ? `Riskinosto: ${S.shortRank(e.card.rank)}` : 'Riskinosto ei käynyt';
+            case 'risk': return `Riskinosto: ${S.shortRank(e.card.rank)}`;
             case 'flip': return `Käänsi ${S.shortRank(e.card.rank)}`;
             case 'pickup': return `Nosti pinon (${e.count})`;
             default: return null;
@@ -443,6 +446,7 @@
 
     const OWN_MOVES = ['play', 'risk', 'flip', 'pickup'];
     const OWN_MOVE_FOLLOWUPS = ['clear', 'deck-empty', 'source', 'out', 'over', 'pickup'];
+    const MOVE_FOLLOWUPS = OWN_MOVE_FOLLOWUPS;
 
     function isOwnMove(e) {
         return OWN_MOVES.includes(e.type) && isMe(e.playerId, e.name);
@@ -476,19 +480,43 @@
                 announce(text);
             }
             if (!['ready', 'setup-swap'].includes(e.type) && ui.state && ui.state.game) {
+                // Siirron seuraukset (kaato, pinon nosto, lähteen vaihto, pois pääsy)
+                // lisätään samalle riville, jotta esimerkiksi käännetty kortti ei
+                // katoa näkyvistä heti perään tulevan pinon noston alle.
+                const followUp = MOVE_FOLLOWUPS.includes(e.type) &&
+                    !(e.type === 'pickup' && !(ui.failedReveal && ui.failedReveal.playerId === e.playerId));
+                if (followUp && ui.lastEventGroup.length) ui.lastEventGroup.push(text);
+                else ui.lastEventGroup = [text];
                 const line = $('last-event');
-                line.textContent = text;
-                line.classList.toggle('is-clear', e.type === 'clear');
+                line.textContent = ui.lastEventGroup.join(' ');
+                line.classList.toggle('is-clear', e.type === 'clear' || line.classList.contains('is-clear') && followUp);
             }
         }
-        const move = shortMove(e);
+        let move = shortMove(e);
+        if (e.type === 'pickup' && ui.failedReveal && ui.failedReveal.playerId === e.playerId && ui.lastMoves[e.playerId]) {
+            move = `${ui.lastMoves[e.playerId]}, ei käynyt – nosti pinon (${e.count})`;
+        }
         if (move) ui.lastMoves[e.playerId] = move;
+
+        // Käännetty tai riskinostettu kortti, joka ei käynyt, merkitään omassa kädessä.
+        if (isOwnMove(e) && !(e.type === 'pickup' && ui.failedReveal)) ui.markedCard = null;
+        if ((e.type === 'flip' || e.type === 'risk') && !e.ok) {
+            ui.failedReveal = { playerId: e.playerId };
+            if (isMe(e.playerId, e.name)) {
+                ui.markedCard = { id: cardId(e.card), label: e.type === 'flip' ? 'Käännetty' : 'Riskinosto' };
+            }
+        } else if (e.type === 'pickup' || !MOVE_FOLLOWUPS.includes(e.type)) {
+            ui.failedReveal = null;   // pinon nosto käytti tiedon, tai alkoi uusi siirto
+        }
 
         if (e.type === 'start') {
             ui.selectedRank = null;
             ui.swapHandId = null;
             ui.previousTurnKey = null;
             ui.lastMoves = {};
+            ui.lastEventGroup = [];
+            ui.failedReveal = null;
+            ui.markedCard = null;
             ui.lastPileCount = 0;
             $('last-event').textContent = '';
             playSound('deal');
@@ -543,11 +571,16 @@
 
     // ===== Piirto =====
 
-    function createCardElement(card, { selected = false, swapPick = false, onClick = null, hidden = false, extraText = '', isNew = false } = {}) {
+    function createCardElement(card, { selected = false, swapPick = false, onClick = null, hidden = false, extraText = '', isNew = false, mark = '' } = {}) {
         const element = document.createElement('div');
         element.className = `card-display suit-${card.suit}`;
         element.dataset.card = cardId(card);
         if (selected) element.classList.add('is-selected');
+        else if (mark) {
+            element.classList.add('is-marked');
+            element.dataset.mark = mark;
+            extraText = extraText ? `${extraText}, ${mark.toLowerCase()}` : mark.toLowerCase();
+        }
         if (swapPick) element.classList.add('is-swap-pick');
         if (isNew) element.classList.add('is-new');
 
@@ -934,6 +967,7 @@
             group.appendChild(createCardElement(card, {
                 selected: g.phase === 'play' && g.source === 'hand' && ui.selectedRank === card.rank,
                 swapPick: setupPick && ui.swapHandId === cardId(card),
+                mark: ui.markedCard && ui.markedCard.id === cardId(card) ? ui.markedCard.label : '',
                 onClick
             }));
         }

@@ -97,6 +97,25 @@ test('robotti kaataa pinon neljännellä samalla', () => {
     assert.deepStrictEqual(robotti.decideTurn(view, () => 0), { action: 'play', cardIds: ['hearts-9'] });
 });
 
+test('robotti säästää kakkosen ja nostaa pienen pinon, isossa pinossa lyö kakkosen', () => {
+    const view = {
+        source: 'hand',
+        hand: [{ suit: 'spades', rank: '2' }, { suit: 'hearts', rank: '4' }],
+        myTop: [],
+        pile: { count: 2, topRank: 'K', topRun: 1 },
+        mustPlayRank: null,
+        allowedActions: ['play', 'pick-up'],
+        stall: 0
+    };
+    assert.deepStrictEqual(robotti.decideTurn(view, () => 0), { action: 'pick-up' });
+    view.pile.count = 3;
+    assert.deepStrictEqual(robotti.decideTurn(view, () => 0), { action: 'play', cardIds: ['spades-2'] });
+    // Iso pino ja kymppi: kymppi kaataa, kakkonen säästyy.
+    view.hand.push({ suit: 'clubs', rank: '10' });
+    view.pile.count = 6;
+    assert.deepStrictEqual(robotti.decideTurn(view, () => 0), { action: 'play', cardIds: ['clubs-10'] });
+});
+
 test('robotti tekee riskinoston, kun mikään ei käy ja pakkaa on', () => {
     const view = {
         source: 'hand',

@@ -11,6 +11,8 @@ const S = require('../public/chinahand/js/saannot.js');
 // Kun näin monta siirtoa on tehty ilman pinon kaatumista tai pois pääsyä,
 // robotit alkavat pelata satunnaisesti, jotta peli ei jää kierteeseen.
 const CHAOS_AFTER_STALL = 80;
+// Kun ainoa käyvä kortti on kakkonen, näin pieni pino nostetaan mieluummin.
+const SAVE_TWO_MAX_PILE = 2;
 
 function pickRandom(items, rng) {
     return items[Math.floor(rng() * items.length)];
@@ -76,11 +78,14 @@ function decideTurn(view, rng = Math.random) {
         .sort((a, b) => S.order(a.rank) - S.order(b.rank));
     if (normal.length) return { action: 'play', cardIds: normal[0].cards.map(cardId) };
 
-    // Vain erikoiskortteja: iso pino kaadetaan kympillä, muuten kakkonen. Yksi kerrallaan.
+    // Vain erikoiskortteja: iso pino kaadetaan kympillä. Kakkonen säästetään, jos
+    // pinossa on enintään SAVE_TWO_MAX_PILE korttia: pino nostetaan vapaaehtoisesti.
     const ten = groups.find(g => g.rank === '10');
     const two = groups.find(g => g.rank === '2');
-    const special = (ten && (view.pile.count >= 5 || !two)) ? ten : two;
+    const useTen = ten && (view.pile.count >= 5 || !two);
+    if (!useTen && view.pile.count > 0 && view.pile.count <= SAVE_TWO_MAX_PILE) return { action: 'pick-up' };
+    const special = useTen ? ten : two;
     return { action: 'play', cardIds: [cardId(special.cards[0])] };
 }
 
-module.exports = { decideSetup, decideTurn, randomTurn, legalGroups, CHAOS_AFTER_STALL };
+module.exports = { decideSetup, decideTurn, randomTurn, legalGroups, CHAOS_AFTER_STALL, SAVE_TWO_MAX_PILE };
