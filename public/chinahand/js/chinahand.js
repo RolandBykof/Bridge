@@ -74,6 +74,8 @@
         lastEventGroup: [],      // viimeisimmän siirron tekstit yhdessä (vuoropalkin alla)
         failedReveal: null,      // { playerId } kun käännetty tai riskinostettu kortti ei käynyt
         markedCard: null,        // { id, label } omaan käteen tullut käännetty tai riskinostettu kortti
+        reveal: null,            // epäonnistunut kortti näkyvissä pinon päällä (REVEAL_MS)
+        revealTimer: null,
         lastPileCount: 0,
         soundOn: storage.get('chinahand-sound', 'on') === 'on',
         speechOn: storage.get('chinahand-speech', 'off') === 'on',
@@ -462,6 +464,27 @@
         else if (turnText) announce(turnText);
     }
 
+    // Kauanko epäonnistunut käännetty tai riskinostettu kortti näkyy pinon päällä.
+    const REVEAL_MS = 1500;
+
+    function startReveal(e) {
+        clearTimeout(ui.revealTimer);
+        ui.reveal = {
+            card: e.card,
+            mine: isMe(e.playerId, e.name),
+            name: e.name,
+            label: e.type === 'flip' ? 'Käännetty' : 'Riskinosto',
+            prevGame: ui.state.game     // tila ennen siirtoa; palvelin lähettää uuden tilan tapahtumien jälkeen
+        };
+        ui.revealTimer = setTimeout(() => endReveal(true), REVEAL_MS);
+    }
+
+    function endReveal(redraw) {
+        clearTimeout(ui.revealTimer);
+        ui.reveal = null;
+        if (redraw && ui.state) render();
+    }
+
     function handleEvent(e) {
         const text = eventText(e);
         if (text) {
@@ -500,8 +523,11 @@
 
         // Käännetty tai riskinostettu kortti, joka ei käynyt, merkitään omassa kädessä.
         if (isOwnMove(e) && !(e.type === 'pickup' && ui.failedReveal)) ui.markedCard = null;
+        // Uusi siirto keskeyttää edellisen kortin näyttämisen.
+        if (ui.reveal && !MOVE_FOLLOWUPS.includes(e.type)) endReveal(false);
         if ((e.type === 'flip' || e.type === 'risk') && !e.ok) {
             ui.failedReveal = { playerId: e.playerId };
+            if (ui.state && ui.state.game) startReveal(e);
             if (isMe(e.playerId, e.name)) {
                 ui.markedCard = { id: cardId(e.card), label: e.type === 'flip' ? 'Käännetty' : 'Riskinosto' };
             }
@@ -766,11 +792,15 @@
         }
         document.title = myTurn ? '▶ Sinun vuorosi – China hand' : 'China hand';
 
+        // Epäonnistunut käännetty tai riskinostettu kortti näytetään hetken pinon
+        // päällä ennen kuin pino siirtyy käteen: pino, omat pöytäkortit ja käsi
+        // piirretään siihen asti edellisestä tilasta.
+        const shown = ui.reveal ? ui.reveal.prevGame : g;
         renderPlayers(g, state);
-        renderPile(g);
+        renderPile(shown);
         renderDeck(g);
-        renderMyTable(g);
-        renderHand(g);
+        renderMyTable(shown);
+        renderHand(shown);
         updateButtons();
 
         $('abort-button').hidden = !(state.you.isCreator && g.phase !== 'over');
@@ -849,6 +879,17 @@
     function renderPile(g) {
         const pile = $('pile');
         pile.replaceChildren();
+        if (ui.reveal) {
+            g.pile.recent.forEach(card => pile.appendChild(createCardElement(card, { hidden: true })));
+            const r = ui.reveal;
+            const element = createCardElement(r.card, { extraText: `${r.label.toLowerCase()}, ei käy`, isNew: true });
+            element.classList.add('is-top', 'is-reveal');
+            element.dataset.mark = `${r.label} – ei käy`;
+            pile.appendChild(element);
+            $('pile-info').textContent = `${r.label}: ${S.shortRank(r.card.rank)} ei käy – ${r.mine ? 'nostat pinon' : `${r.name} nostaa pinon`}`;
+            $('pile-hint').textContent = '';
+            return;
+        }
         const grew = g.pile.count > ui.lastPileCount;
         ui.lastPileCount = g.pile.count;
         if (g.pile.count === 0) {
