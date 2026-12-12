@@ -1,5 +1,5 @@
-// Puhe (WebRTC, vain ääni): selaimen osuus. Yhteinen puhetestille ja
-// myöhemmin pöydille (ks. puhe.html). Jokainen puheessa oleva yhdistetään
+// Puhe (WebRTC, vain ääni): selaimen osuus. Yhteinen Bridgen ja korttipelien
+// pöydille (ks. puhe.html). Jokainen puheessa oleva yhdistetään
 // jokaiseen; uusi liittyjä tekee aina tarjouksen (offer). Mikrofoni vaihdetaan
 // lähettimeen replaceTrack-kutsulla, joten yhteyksiä ei neuvotella uudelleen.
 //
