@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice connection test – AccessibleBridge</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='14' font-size='14'%3E♠%3C/text%3E%3C/svg%3E">
+    <link rel="stylesheet" href="puhetesti.css">
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-header">
+        <h1>Voice connection test</h1>
+    </header>
+
+    <!-- Announcements for screen readers, queued so they do not overwrite each other. -->
+    <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+    <main id="main">
+        <section id="join-view" aria-labelledby="join-heading">
+            <h2 id="join-heading">Test voice connection</h2>
+            <p>Talk with other people to test whether voice connections work. Up to 8 people can be in the test at the same time. No game is open here.</p>
+            <p><strong>Use headphones.</strong> Otherwise your screen reader and the other people's voices can be heard through your microphone.</p>
+            <p>Anyone who opens this page can hear you.</p>
+            <p id="unsupported" class="error" hidden>Your browser does not support voice connections, or the page is not opened over a secure (https) connection.</p>
+            <p id="join-error" class="error" role="alert"></p>
+            <form id="join-form" class="stack-form">
+                <label for="name">Your name</label>
+                <input type="text" id="name" maxlength="20" autocomplete="nickname" required>
+                <button type="submit" id="join-button">Join</button>
+            </form>
+            <p><a href="/">Back to games</a></p>
+        </section>
+
+        <section id="test-view" aria-labelledby="test-heading" hidden>
+            <h2 id="test-heading" tabindex="-1">Voice test</h2>
+            <p id="test-info"></p>
+            <p class="buttons">
+                <button type="button" id="mic-button" aria-pressed="false">Turn microphone on</button>
+                <button type="button" id="leave-button" class="secondary">Leave test</button>
+            </p>
+            <h3 id="people-heading">People in the test</h3>
+            <ul id="people" class="people" aria-labelledby="people-heading"></ul>
+            <h3>Keyboard</h3>
+            <ul>
+                <li><kbd>Alt+K</kbd>: turn your microphone on or off.</li>
+                <li><kbd>Alt+Shift+K</kbd>: read who has the microphone on.</li>
+            </ul>
+            <h3>Connection states</h3>
+            <ul>
+                <li><strong>same network</strong>: you are in the same network, the voice goes directly.</li>
+                <li><strong>directly</strong>: the connection goes directly over the internet. This is the normal good result.</li>
+                <li><strong>via relay</strong>: the voice goes through a relay server.</li>
+                <li><strong>failed</strong>: no connection could be made between you two.</li>
+            </ul>
+        </section>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="../korttipelit/puhe.js"></script>
+    <script src="puhetesti.js"></script>
+</body>
+</html>

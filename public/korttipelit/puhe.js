@@ -1,0 +1,385 @@
+// Puhe (WebRTC, vain ääni): selaimen osuus. Yhteinen puhetestille ja
+// myöhemmin pöydille (ks. puhe.html). Jokainen puheessa oleva yhdistetään
+// jokaiseen; uusi liittyjä tekee aina tarjouksen (offer). Mikrofoni vaihdetaan
+// lähettimeen replaceTrack-kutsulla, joten yhteyksiä ei neuvotella uudelleen.
+//
+//   const puhe = Puhe.create({ socket, button, announce, lang: 'en',
+//                              onPeersChanged(peers), onConnectionState(peer), onMicChanged(on) });
+//   puhe.join(); puhe.leave(); puhe.toggleMic(); puhe.statusText();
+(function (root) {
+    'use strict';
+
+    const TEXTS = {
+        en: {
+            micOn: 'Turn microphone on',
+            micOff: 'Turn microphone off',
+            opened: 'Microphone on.',
+            openedHint: 'Microphone on. Use headphones so that your screen reader cannot be heard by others.',
+            closed: 'Microphone off.',
+            denied: 'Microphone access was blocked. Allow the microphone in the browser\'s address bar settings.',
+            missing: 'No microphone was found.',
+            micError: 'The microphone could not be opened.',
+            ended: 'The microphone stopped working. Microphone off.',
+            notJoined: 'Voice is not connected yet.',
+            nobodyMic: 'No one else has the microphone on.',
+            othersMic: names => `Microphone on: ${names}.`,
+            yourMic: on => on ? 'Your microphone is on.' : 'Your microphone is off.'
+        },
+        fi: {
+            micOn: 'Avaa mikrofoni',
+            micOff: 'Sulje mikrofoni',
+            opened: 'Mikrofoni auki.',
+            openedHint: 'Mikrofoni auki. Käytä kuulokkeita, jottei ruudunlukijan puhe kuulu muille.',
+            closed: 'Mikrofoni kiinni.',
+            denied: 'Mikrofonin käyttö estettiin. Salli mikrofoni selaimen osoiterivin asetuksista.',
+            missing: 'Mikrofonia ei löytynyt.',
+            micError: 'Mikrofonia ei voitu avata.',
+            ended: 'Mikrofoni lakkasi toimimasta. Mikrofoni kiinni.',
+            notJoined: 'Puhe ei ole vielä yhdistetty.',
+            nobodyMic: 'Kenenkään muun mikrofoni ei ole auki.',
+            othersMic: names => `Mikrofoni auki: ${names}.`,
+            yourMic: on => on ? 'Oma mikrofonisi on auki.' : 'Oma mikrofonisi on kiinni.'
+        }
+    };
+
+    function supported() {
+        return !!(root.RTCPeerConnection && root.navigator && navigator.mediaDevices
+            && navigator.mediaDevices.getUserMedia && root.isSecureContext);
+    }
+
+    // Valitun ehdokasparin tyyppi: 'host' (sama verkko), 'srflx' (suoraan
+    // internetin yli STUNin avulla) tai 'relay' (TURN-välityspalvelin).
+    async function candidateType(pc) {
+        try {
+            const stats = await pc.getStats();
+            let pair = null;
+            stats.forEach(r => {
+                if (r.type === 'transport' && r.selectedCandidatePairId) pair = stats.get(r.selectedCandidatePairId);
+            });
+            if (!pair) {
+                stats.forEach(r => {
+                    if (!pair && r.type === 'candidate-pair'
+                        && (r.selected || (r.nominated && r.state === 'succeeded'))) pair = r;
+                });
+            }
+            if (!pair) return null;
+            const types = [stats.get(pair.localCandidateId), stats.get(pair.remoteCandidateId)]
+                .map(c => c && c.candidateType);
+            if (types.includes('relay')) return 'relay';
+            if (types.includes('srflx') || types.includes('prflx')) return 'srflx';
+            if (types.every(t => t === 'host')) return 'host';
+            return null;
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function create({ socket, button = null, announce = () => {}, lang = 'en',
+                      onPeersChanged = () => {}, onConnectionState = () => {}, onMicChanged = () => {} }) {
+        const t = TEXTS[lang] || TEXTS.en;
+        const peers = new Map();          // socketId -> peer
+        const earlyCandidates = new Map(); // ehdokkaat, jotka tulivat ennen tarjousta
+        let joined = false;
+        let iceServers = [];
+        let micStream = null;
+        let micOn = false;
+        let micBusy = false;
+        let hintGiven = false;
+
+        function publicPeer(p) {
+            return { id: p.id, name: p.name, micOn: p.micOn, state: p.state, type: p.type };
+        }
+
+        function changed() {
+            onPeersChanged([...peers.values()].map(publicPeer));
+        }
+
+        function updateButton() {
+            if (button) {
+                button.textContent = micOn ? t.micOff : t.micOn;
+                button.setAttribute('aria-pressed', String(micOn));
+            }
+            onMicChanged(micOn);
+        }
+
+        function micTrack() {
+            return micStream ? micStream.getAudioTracks()[0] || null : null;
+        }
+
+        function createPeer(id, name, peerMicOn, offerer) {
+            const pc = new RTCPeerConnection({ iceServers });
+            const transceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+            const audio = document.createElement('audio');
+            audio.autoplay = true;
+            audio.setAttribute('playsinline', '');
+            audio.hidden = true;
+            document.body.appendChild(audio);
+
+            const peer = {
+                id, name: name || '?', micOn: !!peerMicOn, offerer,
+                pc, sender: transceiver.sender, audio,
+                state: 'connecting', type: null, pending: []
+            };
+            const track = micTrack();
+            if (track) peer.sender.replaceTrack(track).catch(() => {});
+
+            pc.ontrack = (e) => {
+                audio.srcObject = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
+                const playing = audio.play();
+                if (playing && playing.catch) playing.catch(() => {});
+            };
+            pc.onicecandidate = (e) => {
+                if (e.candidate) socket.emit('voice-signal', { to: id, candidate: e.candidate.toJSON() });
+            };
+            pc.onconnectionstatechange = () => onStateChange(peer);
+            pc.oniceconnectionstatechange = () => onStateChange(peer);
+
+            peers.set(id, peer);
+            const early = earlyCandidates.get(id);
+            if (early) {
+                peer.pending.push(...early);
+                earlyCandidates.delete(id);
+            }
+            return peer;
+        }
+
+        function closePeer(id) {
+            const peer = peers.get(id);
+            if (!peer) return;
+            peers.delete(id);
+            try { peer.pc.close(); } catch (err) { /* jo suljettu */ }
+            peer.audio.srcObject = null;
+            peer.audio.remove();
+        }
+
+        function currentState(pc) {
+            if (pc.connectionState) return pc.connectionState;
+            const ice = pc.iceConnectionState;
+            if (ice === 'completed') return 'connected';
+            if (ice === 'checking') return 'connecting';
+            return ice;
+        }
+
+        async function onStateChange(peer) {
+            if (peers.get(peer.id) !== peer) return;
+            const state = currentState(peer.pc);
+            if (state === 'connected') {
+                if (peer.state === 'connected') return;
+                peer.state = 'connected';
+                peer.type = await candidateType(peer.pc);
+                if (peers.get(peer.id) !== peer) return;
+                socket.emit('voice-stats', { state: 'connected', type: peer.type });
+            } else if (state === 'failed') {
+                if (peer.state === 'failed') return;
+                peer.state = 'failed';
+                peer.type = null;
+                socket.emit('voice-stats', { state: 'failed' });
+            } else if (state === 'disconnected') {
+                // Usein ohimenevä katkos; selain yrittää itse uudelleen.
+                if (peer.state !== 'connected') return;
+                peer.state = 'interrupted';
+            } else {
+                return;
+            }
+            onConnectionState(publicPeer(peer));
+            changed();
+        }
+
+        async function flushPending(peer) {
+            const list = peer.pending.splice(0);
+            for (const candidate of list) {
+                await peer.pc.addIceCandidate(candidate).catch(() => {});
+            }
+        }
+
+        function failPeer(peer) {
+            if (peers.get(peer.id) !== peer || peer.state === 'failed') return;
+            peer.state = 'failed';
+            socket.emit('voice-stats', { state: 'failed' });
+            onConnectionState(publicPeer(peer));
+            changed();
+        }
+
+        socket.on('voice-peers', async (data) => {
+            if (!joined || !data) return;
+            iceServers = Array.isArray(data.iceServers) ? data.iceServers : [];
+            const list = Array.isArray(data.peers) ? data.peers : [];
+            for (const p of list) {
+                closePeer(p.id);
+                createPeer(p.id, p.name, p.micOn, true);
+            }
+            changed();
+            for (const p of list) {
+                const peer = peers.get(p.id);
+                if (!peer) continue;
+                try {
+                    const offer = await peer.pc.createOffer();
+                    await peer.pc.setLocalDescription(offer);
+                    socket.emit('voice-signal', { to: peer.id, description: { type: offer.type, sdp: offer.sdp } });
+                } catch (err) {
+                    failPeer(peer);
+                }
+            }
+        });
+
+        socket.on('voice-signal', async (msg) => {
+            if (!joined || !msg || typeof msg.from !== 'string') return;
+            let peer = peers.get(msg.from);
+            if (msg.description && msg.description.type === 'offer') {
+                closePeer(msg.from);
+                peer = createPeer(msg.from, msg.name, msg.micOn, false);
+                changed();
+                try {
+                    await peer.pc.setRemoteDescription(msg.description);
+                    await flushPending(peer);
+                    const answer = await peer.pc.createAnswer();
+                    await peer.pc.setLocalDescription(answer);
+                    socket.emit('voice-signal', { to: peer.id, description: { type: answer.type, sdp: answer.sdp } });
+                } catch (err) {
+                    failPeer(peer);
+                }
+            } else if (msg.description && msg.description.type === 'answer') {
+                if (!peer || !peer.offerer || peer.pc.signalingState !== 'have-local-offer') return;
+                try {
+                    await peer.pc.setRemoteDescription(msg.description);
+                    await flushPending(peer);
+                } catch (err) {
+                    failPeer(peer);
+                }
+            } else if (msg.candidate) {
+                if (!peer) {
+                    const list = earlyCandidates.get(msg.from) || [];
+                    if (list.length < 50) list.push(msg.candidate);
+                    earlyCandidates.set(msg.from, list);
+                } else if (!peer.pc.remoteDescription) {
+                    peer.pending.push(msg.candidate);
+                } else {
+                    peer.pc.addIceCandidate(msg.candidate).catch(() => {});
+                }
+            }
+        });
+
+        socket.on('voice-mic', (data) => {
+            const peer = data && peers.get(data.id);
+            if (!peer) return;
+            peer.micOn = !!data.on;
+            changed();
+        });
+
+        socket.on('voice-left', (data) => {
+            if (!data || !peers.has(data.id)) return;
+            closePeer(data.id);
+            earlyCandidates.delete(data.id);
+            changed();
+        });
+
+        // Yhteys palvelimeen katkesi: palvelin unohti meidät, joten puheesta
+        // poistutaan. Sivu liittyy uudelleen, kun yhteys palaa.
+        socket.on('disconnect', () => {
+            if (!joined) return;
+            joined = false;
+            stopMic();
+            for (const id of [...peers.keys()]) closePeer(id);
+            earlyCandidates.clear();
+            changed();
+        });
+
+        function stopMic() {
+            if (micStream) micStream.getTracks().forEach(track => track.stop());
+            micStream = null;
+            const wasOn = micOn;
+            micOn = false;
+            for (const peer of peers.values()) peer.sender.replaceTrack(null).catch(() => {});
+            updateButton();
+            return wasOn;
+        }
+
+        async function openMic() {
+            micBusy = true;
+            let stream;
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+                    video: false
+                });
+            } catch (err) {
+                micBusy = false;
+                const name = err && err.name;
+                if (name === 'NotAllowedError' || name === 'SecurityError') announce(t.denied);
+                else if (name === 'NotFoundError' || name === 'OverconstrainedError') announce(t.missing);
+                else announce(t.micError);
+                return;
+            }
+            micBusy = false;
+            if (!joined) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+            micStream = stream;
+            const track = micTrack();
+            track.onended = () => {
+                if (micStream !== stream) return;
+                stopMic();
+                socket.emit('voice-mic', { on: false });
+                announce(t.ended);
+            };
+            for (const peer of peers.values()) peer.sender.replaceTrack(track).catch(() => {});
+            micOn = true;
+            updateButton();
+            socket.emit('voice-mic', { on: true });
+            announce(hintGiven ? t.opened : t.openedHint);
+            hintGiven = true;
+        }
+
+        function toggleMic() {
+            if (micBusy) return;
+            if (!joined) {
+                announce(t.notJoined);
+                return;
+            }
+            if (micOn) {
+                stopMic();
+                socket.emit('voice-mic', { on: false });
+                announce(t.closed);
+                return;
+            }
+            openMic();
+        }
+
+        function join() {
+            if (joined) return;
+            joined = true;
+            socket.emit('voice-join');
+        }
+
+        function leave() {
+            if (!joined) return;
+            joined = false;
+            stopMic();
+            socket.emit('voice-leave');
+            for (const id of [...peers.keys()]) closePeer(id);
+            earlyCandidates.clear();
+            changed();
+        }
+
+        function statusText() {
+            const names = [...peers.values()].filter(p => p.micOn).map(p => p.name);
+            const others = names.length ? t.othersMic(names.join(', ')) : t.nobodyMic;
+            return `${others} ${t.yourMic(micOn)}`;
+        }
+
+        if (button) {
+            button.addEventListener('click', toggleMic);
+            updateButton();
+        }
+
+        return {
+            join, leave, toggleMic, statusText,
+            get micOn() { return micOn; },
+            get joined() { return joined; },
+            peers: () => [...peers.values()].map(publicPeer)
+        };
+    }
+
+    root.Puhe = { create, supported, TEXTS };
+})(typeof window !== 'undefined' ? window : this);

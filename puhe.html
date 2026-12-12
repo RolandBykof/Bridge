@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Puhe pelipöytiin – toteutussuunnitelma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f8f6;
+  --surface: #ffffff;
+  --ink: #16211b;
+  --muted: #465a4f;
+  --felt: #1d5a3d;
+  --felt-soft: #e3eee7;
+  --suit-red: #a8221a;
+  --rule: #c5d2c9;
+  --code-bg: #eef2ef;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1612; --surface: #16201a; --ink: #e7eee9; --muted: #a9bbb0;
+    --felt: #79c9a0; --felt-soft: #1c2d23; --suit-red: #ff8f85; --rule: #2f4337; --code-bg: #1b2820;
+  }
+  :root:not([data-theme="light"]) header.page { color: #0f1612; }
+}
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Atkinson Hyperlegible", "Segoe UI", Verdana, Arial, sans-serif;
+  font-size: 1.125rem; line-height: 1.6;
+}
+.skip { position: absolute; left: -9999px; top: 0; background: var(--felt); color: var(--bg); padding: .5rem 1rem; }
+.skip:focus { left: 1rem; top: 1rem; }
+header.page { background: var(--felt); color: #fff; padding: 2.5rem 1.25rem 2rem; }
+header.page .inner, main { max-width: 46rem; margin: 0 auto; }
+header.page h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; margin: 0 0 .75rem; }
+header.page p { margin: 0; font-size: 1.15rem; max-width: 38rem; }
+main { padding: 1.5rem 1.25rem 4rem; }
+h2 { font-size: 1.6rem; line-height: 1.25; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 3px solid var(--felt); }
+h3 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+p, li { max-width: 40rem; }
+a { color: var(--felt); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--suit-red); outline-offset: 3px; }
+.verdict { background: var(--surface); border-left: 6px solid var(--suit-red); padding: 1rem 1.25rem; margin: 1.5rem 0; }
+.verdict p { margin: .5rem 0; }
+nav.toc { background: var(--felt-soft); padding: 1rem 1.25rem; margin-top: 1.5rem; }
+nav.toc h2 { border: 0; margin: 0 0 .5rem; padding: 0; font-size: 1.2rem; }
+nav.toc ol { margin: 0; padding-left: 1.4rem; }
+ol.steps > li { margin-bottom: 1rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; min-width: 32rem; width: 100%; background: var(--surface); }
+caption { text-align: left; font-weight: 700; padding: .5rem 0; }
+th, td { border: 1px solid var(--rule); padding: .5rem .75rem; vertical-align: top; text-align: left; }
+thead th { background: var(--felt-soft); }
+code { font-family: Consolas, "Courier New", monospace; font-size: .95em; background: var(--code-bg); padding: .05em .3em; }
+pre { background: var(--code-bg); padding: 1rem; overflow-x: auto; font-size: .95rem; line-height: 1.45; border-left: 4px solid var(--felt); }
+pre code { background: none; padding: 0; }
+.phase { background: var(--surface); border: 1px solid var(--rule); padding: .25rem 1.25rem 1rem; margin: 1.5rem 0; }
+.phase h3 { margin-top: 1rem; }
+.done-when { color: var(--muted); font-style: italic; }
+footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 3rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#sisalto">Siirry sisältöön</a>
+
+<header class="page">
+  <div class="inner">
+    <h1>Puhe pelipöytiin – toteutussuunnitelma</h1>
+    <p>Suunnitelma ääniyhteydestä (ei kuvaa) bridgepöytiin ja korttipelien pöytiin. Pöytään tulee yksi painike, joka avaa ja sulkee mikrofonin. Koodia ei ole vielä muutettu.</p>
+  </div>
+</header>
+
+<main id="sisalto">
+
+<nav class="toc" aria-labelledby="toc-otsikko">
+  <h2 id="toc-otsikko">Sisällys</h2>
+  <ol>
+    <li><a href="#yhteenveto">Yhteenveto</a></li>
+    <li><a href="#nykytila">Nykytila: mitä sovelluksessa jo on</a></li>
+    <li><a href="#tekniikka">Tekniikan valinta</a></li>
+    <li><a href="#puhetesti">Vaihe 0: puhetesti aulassa</a></li>
+    <li><a href="#saannot">Toiminnalliset säännöt</a></li>
+    <li><a href="#protokolla">Viestit palvelimen kautta</a></li>
+    <li><a href="#palvelin">Palvelimen muutokset</a></li>
+    <li><a href="#asiakas">Selaimen muutokset</a></li>
+    <li><a href="#saavutettavuus">Saavutettavuus ja ruudunlukija</a></li>
+    <li><a href="#reunat">Reunatapaukset ja rajoitukset</a></li>
+    <li><a href="#vaiheet">Toteutuksen vaiheet ja työmäärä</a></li>
+    <li><a href="#testaus">Testaus</a></li>
+    <li><a href="#avoimet">Avoimet kysymykset</a></li>
+  </ol>
+</nav>
+
+<h2 id="yhteenveto">Yhteenveto</h2>
+
+<div class="verdict">
+  <p><strong>Ääni kulkee suoraan selainten välillä WebRTC:llä.</strong> Palvelin ei käsittele ääntä lainkaan. Se välittää vain yhteyden muodostamiseen tarvittavat lyhyet viestit olemassa olevan Socket.IO-yhteyden kautta. Uusia npm-paketteja ei tarvita.</p>
+  <p><strong>Jokainen pöydän ihminen yhdistetään automaattisesti kuuntelijaksi, kun hän tulee pöytään.</strong> Mikrofoni on aina aluksi kiinni. Painike ”Avaa mikrofoni” / ”Sulje mikrofoni” (pikanäppäin <kbd>Alt+K</kbd>) kytkee oman äänen päälle ja pois. Yhteyksiä ei tarvitse avata uudelleen.</p>
+  <p><strong>Yksi yhteinen koodi kaikille peleille:</strong> palvelimelle tiedosto <code>korttipelit/puhe.js</code> (noin 60 riviä) ja selaimelle <code>public/korttipelit/puhe.js</code> (noin 180 riviä). Bridge ja viisi korttipeliä tarvitsevat kukin noin 10–20 riviä liimakoodia.</p>
+  <p><strong>Ensin tehdään erillinen puhetesti</strong> (ks. <a href="#puhetesti">Vaihe 0: puhetesti aulassa</a>). Aulaan tulee painike ”Test voice connection”, joka vie yhteiseen puhehuoneeseen. Huoneeseen mahtuu enintään 8 henkeä, eikä siinä ole pöytäkoodeja eikä pelejä. Testi käyttää samaa puhekoodia, jota pöydät käyttävät myöhemmin, joten mitään ei tehdä turhaan.</p>
+  <p><strong>Arvioitu työmäärä:</strong> puhetesti noin 1 päivä, sen jälkeen pöydät noin 1,5–2 päivää. Bridgen voi tehdä ensin ja korttipelit sen jälkeen.</p>
+</div>
+
+<h2 id="nykytila">Nykytila: mitä sovelluksessa jo on</h2>
+
+<ul>
+  <li><strong>Socket.IO 4 on käytössä</strong> (<code>server.js:24</code>). Bridge käyttää oletusnimiavaruutta. Maija, Ristiseiska, Hertta, Kasino ja China hand käyttävät omia nimiavaruuksiaan (<code>/maija</code> jne.), jotka liitetään riveillä <code>server.js:27–35</code>.</li>
+  <li><strong>WebSocket on sallittu Azuressa</strong> (<code>web.config</code>: <code>&lt;webSocket enabled="true" /&gt;</code>), ja sivusto toimii HTTPS:n kautta. Selain antaa mikrofonin vain HTTPS-sivulle tai osoitteelle <code>localhost</code>, joten tämä vaatimus täyttyy.</li>
+  <li><strong>Pöydän jäsenet tiedetään jo palvelimella.</strong>
+    <ul>
+      <li>Bridge: <code>table.players</code> (neljä ilmansuuntaa) ja <code>table.kibitzers</code>. Funktio <code>sendToTablePlayers</code> (<code>server.js:3054</code>) käy ne läpi, ja chat (<code>sendChatMessage</code>, <code>server.js:1424</code>) käyttää sitä.</li>
+      <li>Korttipelit: <code>Table.members</code> (<code>korttipelit/poydat.js</code>), jossa ihmisillä on <code>socketId</code> ja <code>connected</code>. Jokainen <code>socket.js</code> tuntee nykyisen pöydän funktiolla <code>current()</code>.</li>
+    </ul>
+  </li>
+  <li><strong>Tekstichat on jo olemassa vain Bridgessä</strong> (odotushuone ja pelinäkymä). Puhe toteutetaan sen rinnalle, chatia ei muuteta.</li>
+  <li><strong>Vapaat pikanäppäimet:</strong> Bridgessä <kbd>Alt+M</kbd> on jo varattu (poistu pelistä, <code>index.html:3996</code>), joten sitä ei voi käyttää. <kbd>Alt+K</kbd> on vapaa Bridgessä ja kaikissa viidessä korttipelissä.</li>
+</ul>
+
+<h2 id="tekniikka">Tekniikan valinta</h2>
+
+<div class="table-wrap">
+<table>
+  <caption>Vaihtoehdot</caption>
+  <thead><tr><th scope="col">Vaihtoehto</th><th scope="col">Hyvää</th><th scope="col">Huonoa</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">WebRTC, jokainen yhdistetään jokaiseen (valittu)</th>
+      <td>Ei palvelinkuormaa eikä lisäpalveluja. Selain hoitaa kaiunpoiston, kohinanvaimennuksen ja Opus-koodauksen. Viive on pieni.</td>
+      <td>Yhteyksien määrä kasvaa neliöllisesti. Neljällä hengellä se on 6 yhteyttä, eli noin 3 × 30 kbit/s lähetystä per selain, mikä on helppoa. Yli kymmenellä hengellä raskas.</td></tr>
+    <tr><th scope="row">Ääni Socket.IO:n kautta palvelimella</th>
+      <td>Toimii aina, kun peli toimii.</td>
+      <td>Palvelin välittää kaiken äänen. Viive on suuri, ja kaiunpoisto ja koodaus pitäisi tehdä itse. Ei kevyt.</td></tr>
+    <tr><th scope="row">Ulkoinen palvelu (LiveKit, Daily, Twilio …)</th>
+      <td>Valmis ratkaisu, skaalautuu.</td>
+      <td>Kuukausimaksu, avaimet, ulkopuolinen riippuvuus ja tietosuojakysymykset. Liian raskas tähän tarpeeseen.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>NAT ja STUN/TURN</h3>
+<p>Selaimet tarvitsevat STUN-palvelimen löytääkseen toistensa julkiset osoitteet. Käytetään julkista ja maksutonta STUN-palvelinta (esim. <code>stun:stun.cloudflare.com:3478</code> tai <code>stun:stun.l.google.com:19302</code>). STUN näkee vain IP-osoitteen, ei ääntä.</p>
+<p>Noin 5–15 % kotiverkoista ja useimmat yritysverkot tarvitsevat lisäksi TURN-välityspalvelimen. Ensimmäisessä versiossa TURNia ei ole. Palvelin lukee kuitenkin valmiiksi ympäristömuuttujat <code>TURN_URL</code>, <code>TURN_USERNAME</code> ja <code>TURN_CREDENTIAL</code>. Jos ne on asetettu, ne lähetetään selaimille ICE-palvelinlistassa. TURNin voi siis lisätä myöhemmin ilman koodimuutosta (esim. oma coturn tai maksullinen palvelu). Jos yhteys ei muodostu, käyttäjä saa ilmoituksen ”Puheyhteys henkilöön X ei onnistunut”.</p>
+
+<h2 id="puhetesti">Vaihe 0: puhetesti aulassa</h2>
+
+<div class="verdict">
+  <p><strong>Miksi ensin testi:</strong> suurin epävarmuus ei ole painikkeessa eikä pöydissä vaan siinä, muodostuvatko yhteydet käyttäjien oikeissa verkoissa. Erillinen testihuone vastaa tähän ilman pelien monimutkaisuutta. Samalla selviää, tarvitaanko välityspalvelinta (TURN). Testi rakennetaan samoista tiedostoista (<code>korttipelit/puhe.js</code> ja <code>public/korttipelit/puhe.js</code>), joita pöydät käyttävät myöhemmin, joten työ ei mene hukkaan.</p>
+</div>
+
+<h3>Miten testi toimii käyttäjälle</h3>
+<ol class="steps">
+  <li><strong>Aulan painike.</strong> Aloitusnäkymän (<code>start-menu-view</code>, <code>public/index.html:83</code>) pelilistan loppuun tulee lyhyt kappale ja painike ”Test voice connection”. Painike vie omalle sivulleen <code>/puhetesti/</code> samaan tapaan kuin korttipelien painikkeet (<code>navigate('/maija/')</code>). Erillinen sivu on kevyin vaihtoehto, koska noin 237 kt:n <code>index.html</code>-tiedostoa ei tarvitse muuttaa enempää kuin yhden painikkeen verran. Sivu on myös helppo poistaa tai jättää pysyväksi.</li>
+  <li><strong>Nimi.</strong> Sivulla on yksi kenttä ”Your name” ja painike ”Join”. Nimi tarvitaan, jotta osallistujat tietävät, kenen yhteys toimii. Muita tietoja ei kysytä.</li>
+  <li><strong>Yksi yhteinen huone.</strong> Kaikki testaajat päätyvät samaan huoneeseen. Pöytäkoodeja ei ole. Jos huoneessa on jo 8 henkeä, näytetään ilmoitus ”The voice test is full (8/8). Try again later.”</li>
+  <li><strong>Testinäkymä.</strong> Näkymässä on:
+    <ul>
+      <li>painike ”Turn microphone on” / ”Turn microphone off” (<kbd>Alt+K</kbd>), sama kuin myöhemmin pöydissä</li>
+      <li>osallistujalista, jossa jokaisen nimen perässä lukee yhteyden tila ja mikrofonin tila, esim. ”Liisa – connected directly – microphone on”</li>
+      <li>painike ”Leave test”, joka palaa aulaan</li>
+      <li>muistutus kuulokkeista.</li>
+    </ul>
+  </li>
+  <li><strong>Mikään peli ei ole auki.</strong> Sivulla on vain puhe. Peliin ei voi siirtyä testinäkymästä muuten kuin palaamalla aulaan.</li>
+</ol>
+
+<h3>Yhteyden tila osallistujalistassa</h3>
+<p>Testin tärkein tieto on, millä tavalla kukin yhteys syntyi. Selain kertoo sen yhteystilastoista (<code>pc.getStats()</code>, valitun ehdokasparin tyyppi). Lista näyttää jokaiselle toiselle osallistujalle yhden tilan:</p>
+<div class="table-wrap">
+<table>
+  <caption>Yhteyden tilat</caption>
+  <thead><tr><th scope="col">Teksti listassa</th><th scope="col">Mitä se tarkoittaa</th></tr></thead>
+  <tbody>
+    <tr><td>connecting</td><td>Yhteyttä muodostetaan.</td></tr>
+    <tr><td>connected, same network</td><td>Koneet ovat samassa verkossa, ja ääni kulkee suoraan.</td></tr>
+    <tr><td>connected directly</td><td>Yhteys syntyi internetin yli STUN-palvelimen avulla. Tämä on tavallisin hyvä tulos.</td></tr>
+    <tr><td>connected via relay</td><td>Ääni kulkee välityspalvelimen kautta. Tämä on mahdollista vain, jos TURN on otettu käyttöön.</td></tr>
+    <tr><td>connection failed</td><td>Yhteys ei syntynyt. Tämä on merkki siitä, että TURN tarvitaan.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Ruudunlukija ilmoittaa, kun joku liittyy tai poistuu ja kun yhteys johonkin onnistuu tai epäonnistuu. Testissä tämä on hyödyllistä, koska muita ilmoituksia ei ole. <kbd>Alt+Shift+K</kbd> lukee koko listan.</p>
+
+<h3>Tulosten kirjaaminen</h3>
+<p>Palvelin kirjoittaa lokiin (<code>console.log</code>, näkyy Azuren lokivirrassa) yhden rivin jokaisesta yhteydestä: aika, yhteyden tila ja tyyppi (<code>host</code>, <code>srflx</code> tai <code>relay</code>). Selain lähettää tiedon viestillä <code>voice-stats</code>, kun yhteys on muodostunut tai epäonnistunut. Lokiin ei kirjoiteta nimiä eikä IP-osoitteita. Näin testijakson jälkeen nähdään, kuinka suuri osa yhteyksistä epäonnistui.</p>
+
+<h3>Tekninen toteutus</h3>
+<ul>
+  <li><strong>Palvelin:</strong> uusi tiedosto <code>puhetesti/socket.js</code> (noin 40 riviä), joka liitetään <code>server.js</code>:ään samaan tapaan kuin korttipelit (<code>require('./puhetesti/socket').attach(io, { app })</code>). Se käyttää omaa nimiavaruutta <code>/puhetesti</code>. Viesti <code>test-join { name }</code> tarkistaa nimen (sama <code>cleanName</code> kuin <code>korttipelit/poydat.js</code>:ssä) ja enimmäismäärän 8. Sen jälkeen kutsutaan <code>attachVoice</code>, jonka <code>peersOf</code> palauttaa kaikki muut huoneeseen liittyneet socketit. Disconnect- ja <code>test-leave</code>-tapahtumat kutsuvat <code>leaveVoice</code>-funktiota.</li>
+  <li><strong>Selain:</strong> uusi sivu <code>public/puhetesti/index.html</code> ja <code>public/puhetesti/puhetesti.js</code> (yhteensä noin 120 riviä). Ne käyttävät suoraan yhteistä moduulia <code>public/korttipelit/puhe.js</code>. Moduuliin tulee yksi lisäys, jota pöydätkin voivat käyttää: tapahtuma <code>onConnectionState(peerId, state, type)</code> yhteyden tilan näyttämistä varten.</li>
+  <li><strong>Kieli:</strong> sivun tekstit ovat englanniksi, koska aula ja Bridge ovat englanninkielisiä.</li>
+  <li><strong>Testit:</strong> <code>puhetesti/socket.test.js</code>: yhdeksäs liittyjä hylätään, tyhjä nimi hylätään, viestit kulkevat huoneen jäsenten välillä ja poistuminen vapauttaa paikan.</li>
+</ul>
+
+<h3>Huomioitavaa</h3>
+<ul>
+  <li><strong>Huone on avoin kaikille sivuston kävijöille.</strong> Kuka tahansa voi liittyä kuuntelemaan, jos huoneessa on tilaa. Testivaiheessa tämä on hyväksyttävää, ja siitä kerrotaan sivulla yhdellä lauseella: ”Anyone who opens this page can hear you.” Testijakson jälkeen sivu joko poistetaan tai jätetään pysyväksi mikrofonin ja yhteyden testaukseksi.</li>
+  <li><strong>Hyvä testijoukko:</strong> ainakin yksi kotiverkko, yksi puhelin mobiiliyhteydellä, mahdollisuuksien mukaan yksi työpaikan tai oppilaitoksen verkko sekä ruudunlukijan käyttäjä kuulokkeilla ja kaiuttimilla.</li>
+</ul>
+
+<h2 id="saannot">Toiminnalliset säännöt</h2>
+
+<ol class="steps">
+  <li><strong>Kuuntelu alkaa automaattisesti.</strong> Kun pelaaja tulee pöytään (odotushuoneeseen tai peliin), selain liittyy pöydän puheeseen ja kuulee muut. Mikrofonin lupaa ei kysytä tässä vaiheessa.</li>
+  <li><strong>Yksi painike.</strong> Painike näkyy aina, kun pelaaja on pöydässä: Bridgessä sekä odotushuoneessa että pelinäkymässä ja korttipeleissä sekä odotushuoneessa että pelissä. Teksti on ”Avaa mikrofoni” tai ”Sulje mikrofoni”, ja painikkeella on <code>aria-pressed</code>-tila. Bridgessä ja Hertassa tekstit ovat englanniksi (”Turn microphone on/off”), koska nämä käyttöliittymät ovat englanninkielisiä.</li>
+  <li><strong>Ensimmäinen avaus kysyy luvan.</strong> Selain näyttää oman mikrofonilupakyselynsä. Jos lupaa ei anneta, ilmoitetaan ”Mikrofonin käyttö estettiin. Salli mikrofoni selaimen osoiterivin asetuksista.” Painike jää tilaan ”Avaa mikrofoni”.</li>
+  <li><strong>Sulkeminen sulkee mikrofonin oikeasti.</strong> Mikrofonin raita pysäytetään (<code>track.stop()</code>), jolloin selaimen oma mikrofonimerkki sammuu. Seuraava avaus pyytää mikrofonin uudelleen, mutta selain muistaa luvan eikä kysy sitä toista kertaa.</li>
+  <li><strong>Näkyvä tila.</strong> Pöydän jäsenlistassa nimen perään lisätään teksti ”(mikrofoni auki)”, kun jäsenen mikrofoni on auki. Tilanteen voi lukea myös näppäinyhdistelmällä <kbd>Alt+Shift+K</kbd> (”Mikrofoni auki: Liisa, Pekka. Oma mikrofonisi on kiinni.”).</li>
+  <li><strong>Robotit eivät ole mukana</strong>, eikä niille muodosteta yhteyksiä.</li>
+  <li><strong>Kaikki pöydän ihmiset ovat puheessa samanarvoisia.</strong> Bridgen kibitserit ja korttipelien katsojat voivat kuunnella ja puhua samalla tavalla kuin pelaajat (päätetty 12.12.2026). Rooleja ei siksi tarvita lainkaan, ja jokainen yhteys on suunnaltaan <code>sendrecv</code>. Huom: Bridgen kibitser näkee kaikki neljä kättä, joten pelaajat luottavat siihen, ettei kibitser kerro kortteja.</li>
+  <li><strong>Puhetta ei voi kieltää pöydän asetuksella.</strong> Pöydän luojalla ei ole rastia ”Salli puhe” (päätetty 12.12.2026). Puhe on aina käytettävissä. Mikrofoni on oletuksena kiinni, joten jokainen päättää itse, puhuuko. Pelaajien keskinäinen puhe bridgessä on pöydän pelaajien oma asia.</li>
+  <li><strong>Poistuminen.</strong> Kun pelaaja poistuu pöydästä tai yhteys katkeaa, hänen ääniyhteytensä suljetaan. Uudelleen yhdistäessä kuuntelu alkaa taas automaattisesti, ja mikrofoni on aina kiinni. Mikrofoni ei siis koskaan aukea itsestään.</li>
+</ol>
+
+<h2 id="protokolla">Viestit palvelimen kautta</h2>
+
+<p>Kaikki viestit ovat samat Bridgessä ja korttipeleissä. Ne kulkevat kunkin pelin omassa Socket.IO-nimiavaruudessa.</p>
+
+<div class="table-wrap">
+<table>
+  <caption>Socket.IO-tapahtumat</caption>
+  <thead><tr><th scope="col">Tapahtuma</th><th scope="col">Suunta</th><th scope="col">Sisältö ja merkitys</th></tr></thead>
+  <tbody>
+    <tr><td><code>voice-join</code></td><td>selain → palvelin</td><td>Liityn pöydän puheeseen (kuuntelijaksi). Palvelin merkitsee <code>socket.data.voice = true</code>.</td></tr>
+    <tr><td><code>voice-peers</code></td><td>palvelin → liittyjä</td><td><code>{ iceServers, peers: [{ id, name, micOn }] }</code>: pöydän muut puheessa olevat. Liittyjä lähettää kullekin tarjouksen (offer).</td></tr>
+    <tr><td><code>voice-signal</code></td><td>selain → palvelin → selain</td><td><code>{ to, description }</code> tai <code>{ to, candidate }</code>. Palvelin tarkistaa, että <code>to</code> on samassa pöydässä ja puheessa, ja välittää viestin muodossa <code>{ from, … }</code>.</td></tr>
+    <tr><td><code>voice-mic</code></td><td>selain → palvelin → pöytä</td><td><code>{ on: true|false }</code>. Palvelin välittää muille muodossa <code>{ id, name, on }</code>. Tieto on vain jäsenlistaa ja ilmoituksia varten, sillä ääni kulkee joka tapauksessa suoraan.</td></tr>
+    <tr><td><code>voice-left</code></td><td>palvelin → pöytä</td><td><code>{ id }</code>: jäsen poistui puheesta, pöydästä tai yhteys katkesi. Muut sulkevat yhteyden häneen.</td></tr>
+    <tr><td><code>voice-stats</code></td><td>selain → palvelin</td><td><code>{ state, type }</code>: yhteys muodostui (<code>host</code>/<code>srflx</code>/<code>relay</code>) tai epäonnistui. Palvelin kirjoittaa sen lokiin ilman nimiä ja IP-osoitteita (ks. puhetesti).</td></tr>
+    <tr><td><code>voice-leave</code></td><td>selain → palvelin</td><td>Poistun puheesta. Lähetetään, kun pelaaja poistuu pöydästä.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p><strong>Kuka tekee tarjouksen:</strong> aina uusi liittyjä. Silloin kaksi selainta ei koskaan lähetä tarjousta toisilleen yhtä aikaa (glare), eikä tarvita ”perfect negotiation” -logiikkaa. Yhteyksiä ei myöskään neuvotella uudelleen, koska mikrofoni vaihdetaan lähettimeen komennolla <code>replaceTrack</code> (ks. alla).</p>
+
+<h2 id="palvelin">Palvelimen muutokset</h2>
+
+<h3>Uusi tiedosto <code>korttipelit/puhe.js</code> (noin 60 riviä)</h3>
+<p>Ei tiedä mitään pelistä. Pelikohtainen koodi antaa kaksi funktiota:</p>
+<pre><code>// Liitetään jokaiseen sockettiin nimiavaruuden connection-käsittelijässä.
+attachVoice(nsp, socket, {
+  // Saman pöydän muut ihmiset: [{ socketId, name }]
+  peersOf: (socket) =&gt; [...],
+  // Oma tieto: { name } tai null, jos socket ei ole pöydässä
+  selfOf:  (socket) =&gt; ({ ... })
+});
+
+// Kutsutaan, kun socket poistuu pöydästä (leave) tai yhteys katkeaa.
+leaveVoice(nsp, socket, peers);</code></pre>
+<ul>
+  <li><code>voice-signal</code> välitetään vain, jos vastaanottaja on <code>peersOf(socket)</code>-listalla ja hänellä on <code>data.voice</code>. Muuten viesti hylätään hiljaa. Näin pöydän ulkopuolinen ei voi soittaa kenellekään.</li>
+  <li>Viestin koko rajataan (esim. SDP enintään 10 000 merkkiä, ICE-ehdokas enintään 1 000 merkkiä), ja vain kentät <code>description</code> (tyyppi ja sdp) ja <code>candidate</code> välitetään.</li>
+  <li><code>voice-join</code> ja <code>voice-mic</code> hylätään, jos <code>selfOf(socket)</code> on null eli socket ei ole pöydässä.</li>
+  <li>ICE-palvelinlista muodostetaan kerran käynnistyksessä: STUN ja valinnaisesti TURN ympäristömuuttujista.</li>
+</ul>
+
+<h3>Bridge (<code>server.js</code>, noin 25 riviä)</h3>
+<ul>
+  <li>Connection-käsittelijään (<code>server.js:112</code>) lisätään <code>attachVoice(io.of('/'), socket, …)</code>. <code>peersOf</code> käy läpi saman pöydän <code>table.players</code>-paikat, joilla <code>type === 'human'</code>, sekä <code>table.kibitzers</code>-listan samalla tavalla kuin <code>sendToTablePlayers</code>. Kibitserit ovat mukana samoin oikeuksin kuin pelaajat.</li>
+  <li><code>leaveVoice</code>-kutsu lisätään kohtiin, joissa pelaaja irtoaa pöydästä: <code>removeFromTable</code> (<code>server.js:1039</code>), <code>removeKibitzer</code> (<code>server.js:583</code>), disconnect-käsittelijä (<code>server.js:340</code>) ja paikan menetys uudelleenliittymisessä (<code>old.socket.leave(table.code)</code>, rivit 519 ja 685).</li>
+</ul>
+
+<h3>Korttipelit (<code>maija/</code>, <code>ristiseiska/</code>, <code>hertta/</code>, <code>kasino/</code>, <code>chinahand/</code> – <code>socket.js</code>, noin 10 riviä kussakin)</h3>
+<ul>
+  <li><code>nsp.on('connection')</code>-käsittelyyn lisätään <code>attachVoice(nsp, socket, …)</code>. <code>peersOf</code> palauttaa <code>current().table.members</code>-listasta ihmiset, joilla on <code>connected</code> ja <code>socketId</code>, itseä lukuun ottamatta. Katsojat ovat mukana.</li>
+  <li><code>leaveVoice</code> lisätään <code>leave-table</code>- ja <code>disconnect</code>-käsittelijöihin sekä <code>replaced</code>-tilanteeseen (sama pelaaja avasi pöydän toisessa välilehdessä).</li>
+  <li>Toisto viidessä tiedostossa on pientä, joten apufunktiota <code>korttipelit/puhe.js</code>:ään ei tarvita korttipelien <code>Tables</code>-luokalle. Halutessa tiedostoon voi tehdä funktion <code>membersPeers(table, socketId)</code>, jota kaikki viisi käyttävät.</li>
+</ul>
+
+<h2 id="asiakas">Selaimen muutokset</h2>
+
+<h3>Uusi tiedosto <code>public/korttipelit/puhe.js</code> (noin 180 riviä)</h3>
+<p>Yksi globaali olio, samaan tapaan kuin <code>public/korttipelit/kortit.js</code>:</p>
+<pre><code>const puhe = Puhe.create({
+  socket,                          // pelin oma Socket.IO-yhteys
+  button: document.getElementById('mic-button'),
+  announce: (text) =&gt; ...,         // pelin oma ilmoitusjono
+  onPeersChanged: (peers) =&gt; ...,  // jäsenlistan päivitys (mikrofoni auki)
+  lang: 'fi' | 'en'
+});
+puhe.join();     // kun pöytään tullaan
+puhe.leave();    // kun pöydästä poistutaan
+puhe.toggleMic();
+puhe.statusText();</code></pre>
+
+<p>Toiminta:</p>
+<ol class="steps">
+  <li><code>join()</code> lähettää <code>voice-join</code>. Kun palvelin vastaa <code>voice-peers</code>, jokaiselle vertaiselle luodaan <code>RTCPeerConnection</code>, jolla on yksi äänilähetin-vastaanotin (transceiver): <code>pc.addTransceiver('audio', { direction: 'sendrecv' })</code>. Sen jälkeen tehdään offer.</li>
+  <li>Vastaanotettu ääni ohjataan piilotettuun <code>&lt;audio autoplay playsinline&gt;</code>-elementtiin, yksi kullekin vertaiselle. Käyttäjä on jo painanut sivulla painikkeita (pöydän luonti tai liittyminen), joten selaimen autoplay-esto ei estä toistoa.</li>
+  <li><code>toggleMic()</code> avaa mikrofonin komennolla <code>getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false })</code>. Sitten kaikissa yhteyksissä kutsutaan <code>sender.replaceTrack(track)</code>. Sulkiessa kutsutaan <code>replaceTrack(null)</code> ja <code>track.stop()</code>. Koska lähetin-vastaanotin on jo olemassa, uudelleenneuvottelua ei tarvita.</li>
+  <li>Kun yhteys vaihtuu tilaan <code>failed</code>, ilmoitetaan, että yhteys siihen vertaiseen epäonnistui. (Toteutettu vaiheessa 0 ilman <code>restartIce</code>-uudelleenyritystä, jotta testi näyttää epäonnistumiset suoraan. Lyhyt katkos, <code>disconnected</code>, näytetään tilana ”interrupted”, ja selain yrittää itse uudelleen.) Muut yhteydet jatkavat normaalisti.</li>
+  <li>Jos selain ei tue WebRTC:tä (<code>!window.RTCPeerConnection</code>) tai sivu ei ole HTTPS:n takana, painiketta ei näytetä.</li>
+</ol>
+
+<h3>Bridge (<code>public/index.html</code>)</h3>
+<ul>
+  <li>Painike <code>&lt;button type="button" id="mic-button" aria-pressed="false"&gt;Turn microphone on&lt;/button&gt;</code> sijoitetaan pelinäkymän <code>#game-controls</code>-alueelle (<code>index.html:321</code>) ja odotushuoneeseen (<code>#waiting-room-view</code>) chatin viereen. Painikkeita on kaksi, mutta niillä on sama tila. Vaihtoehtoisesti yksi painike voi olla paikassa, joka näkyy molemmissa näkymissä.</li>
+  <li>Skriptitagi <code>&lt;script src="korttipelit/puhe.js"&gt;&lt;/script&gt;</code> lisätään ja <code>Puhe.create</code> kutsutaan socketin luonnin jälkeen (<code>index.html:577</code>). <code>join()</code> kutsutaan, kun <code>tableCreated</code>/<code>tableInfo</code>/uudelleenliittyminen onnistuu, ja <code>leave()</code> kutsutaan funktioissa <code>leaveGameFromGame</code> ja odotushuoneesta poistuttaessa.</li>
+  <li>Pikanäppäimet <kbd>Alt+K</kbd> (vaihda) ja <kbd>Alt+Shift+K</kbd> (lue tila) lisätään globaaleihin pikanäppäimiin (<code>index.html:4036</code>, samaan kohtaan kuin <kbd>Alt+H</kbd> ja <kbd>Alt+I</kbd>).</li>
+  <li>Pelaajalistoihin lisätään teksti ”(microphone on)”.</li>
+</ul>
+
+<h3>Korttipelit (<code>public/&lt;peli&gt;/index.html</code> ja <code>js/&lt;peli&gt;.js</code>)</h3>
+<ul>
+  <li>Painike ”Avaa mikrofoni” lisätään sekä odotushuoneen paneeliin (”Poistu pöydästä” -painikkeen viereen) että pelinäkymän <code>.actions</code>-osioon. Skriptitagi <code>../korttipelit/puhe.js</code> lisätään.</li>
+  <li>Kunkin pelin <code>handleAltKey</code>-taulukkoon lisätään <code>KeyK: () =&gt; puhe.toggleMic()</code>. Hertassa ja muissa Alt+Shift-yhdistelmät ohitetaan nyt (<code>if (!e.shiftKey) handleAltKey(e)</code>), joten <kbd>Alt+Shift+K</kbd> lisätään erikseen ennen tätä ehtoa.</li>
+  <li><code>join()</code> kutsutaan <code>joined</code>-tapahtumassa ja <code>leave()</code> tapahtumissa <code>left-table</code>, <code>replaced</code> ja <code>table-closed</code>.</li>
+</ul>
+
+<h3>Ohjeet</h3>
+<p><code>public/userguide.html</code> ja kunkin pelin <code>ohje.html</code>: lyhyt kappale puheesta, pikanäppäimet <kbd>Alt+K</kbd> ja <kbd>Alt+Shift+K</kbd> sekä suositus käyttää kuulokkeita.</p>
+
+<h2 id="saavutettavuus">Saavutettavuus ja ruudunlukija</h2>
+<ul>
+  <li><strong>Kuulokkeet ovat käytännössä välttämättömät ruudunlukijan tai puhesynteesin käyttäjälle.</strong> Selaimen kaiunpoisto poistaa vain sivun itse toistaman äänen. Ruudunlukija (NVDA, JAWS) on erillinen ohjelma, joten sen puhe kaiuttimista kuuluu mikrofoniin ja muille pelaajille. Tämä sanotaan ohjeessa ja ilmoitetaan ensimmäisellä mikrofonin avauksella: ”Mikrofoni auki. Käytä kuulokkeita, jottei ruudunlukijan puhe kuulu muille.”</li>
+  <li><strong>Ilmoitukset kulkevat pelin olemassa olevan ilmoitusjonon kautta</strong> (<code>announceToScreenReader</code> Bridgessä, <code>announcer</code> korttipeleissä), jotta ne eivät ylikirjoita peli-ilmoituksia. Omasta tilasta ilmoitetaan aina (”Mikrofoni auki” / ”Mikrofoni kiinni”). Muiden mikrofonin avaamisesta ja sulkemisesta ei ilmoiteta jokaisella kerralla, koska se katkoisi pelin ilmoituksia. Tieto näkyy jäsenlistassa ja <kbd>Alt+Shift+K</kbd>-komennolla. Puheeseen liittymisestä ja poistumisesta ei ilmoiteta erikseen, koska pöytään tulo ja sieltä lähtö ilmoitetaan jo nyt.</li>
+  <li><strong>Painike pysyy paikallaan ja käytettävänä.</strong> Sitä ei poisteta eikä aseteta <code>disabled</code>-tilaan kesken käytön, kuten muissakin painikkeissa (vrt. <code>index.html:2706</code>). Tila ilmaistaan sekä tekstillä että <code>aria-pressed</code>-määreellä.</li>
+  <li><strong>Pelaajan oma ääni ei kuulu hänelle itselleen.</strong> Paikallista raitaa ei toisteta.</li>
+</ul>
+
+<h2 id="reunat">Reunatapaukset ja rajoitukset</h2>
+<div class="table-wrap">
+<table>
+  <caption>Reunatapaukset</caption>
+  <thead><tr><th scope="col">Tilanne</th><th scope="col">Toiminta</th></tr></thead>
+  <tbody>
+    <tr><td>Sivun päivitys tai yhteyden katkeaminen ja palaaminen</td><td>Socket-tunnus vaihtuu. Palvelin lähettää vanhalle tunnukselle <code>voice-left</code>, ja selain liittyy uudelleen kuuntelijaksi. Mikrofoni on kiinni.</td></tr>
+    <tr><td>Sama pelaaja avaa pöydän toisessa välilehdessä (<code>replaced</code>)</td><td>Vanha välilehti kutsuu <code>leave()</code> ja pysäyttää mikrofonin.</td></tr>
+    <tr><td>Kaksi pöydän jäsentä samassa verkossa</td><td>Toimii ilman STUNia paikallisilla osoitteilla.</td></tr>
+    <tr><td>Tiukka NAT tai yritysverkko</td><td>Ilman TURNia yhteys siihen henkilöön ei muodostu. Ilmoitetaan nimeltä. TURN voidaan ottaa käyttöön ympäristömuuttujilla.</td></tr>
+    <tr><td>Mikrofonia ei ole tai lupa evätään</td><td>Kuuntelu toimii silti. Virheestä ilmoitetaan.</td></tr>
+    <tr><td>Bluetooth-kuulokkeet</td><td>Kun mikrofoni avataan, käyttöjärjestelmä voi vaihtaa kuulokkeet heikompaan puhelutilaan. Tätä ei voi estää selaimesta. Asia mainitaan ohjeessa.</td></tr>
+    <tr><td>iOS Safari</td><td>WebRTC toimii (iOS 14.3+). Toisto vaatii <code>playsinline</code>-määreen. Näytön lukitus katkaisee mikrofonin.</td></tr>
+    <tr><td>Pöydässä paljon katsojia (Bridge: enintään 10 kibitseriä)</td><td>Pahimmillaan 14 henkeä, jolloin pelaaja lähettää 13 yhteyteen. Ääni on kevyttä (noin 30 kbit/s yhteyttä kohti), joten se onnistuu tavallisella yhteydellä, mutta mobiiliyhteydellä raja tulee vastaan. Jos tämä osoittautuu ongelmaksi, puheeseen voidaan myöhemmin asettaa henkilömäärän yläraja.</td></tr>
+    <tr><td>Tietosuoja</td><td>Palvelin ei näe eikä tallenna ääntä. Vertaiset näkevät toistensa IP-osoitteet, mikä on WebRTC:n ominaisuus. Asia mainitaan ohjeessa yhdellä lauseella.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="vaiheet">Toteutuksen vaiheet ja työmäärä</h2>
+
+<div class="phase">
+  <h3>Vaihe 0: puhetesti aulassa (1 päivä)</h3>
+  <p>Yhteinen palvelinmoduuli <code>korttipelit/puhe.js</code> ja sen testi <code>korttipelit/puhe.test.js</code>, joka käyttää <code>socket.io-client</code>-pakettia (on jo devDependencies-listassa). Lisäksi yhteinen selainmoduuli <code>public/korttipelit/puhe.js</code>, testihuone <code>puhetesti/socket.js</code> testeineen, sivu <code>public/puhetesti/</code> ja aulan painike. Testit lisätään <code>package.json</code>-tiedoston <code>test</code>-skriptiin. Sen jälkeen julkaisu ja testijakso oikeilla käyttäjillä.</p>
+  <p class="done-when">Valmis, kun vähintään kolme henkeä eri verkoista on puhunut keskenään testihuoneessa ja lokista nähdään, kuinka moni yhteys epäonnistui. Sen perusteella päätetään, tarvitaanko TURN ennen pöytiä.</p>
+</div>
+
+<div class="phase">
+  <h3>Vaihe 1: Bridgen pöydät (1 päivä)</h3>
+  <p>Bridgen palvelinliimat, painikkeet, pikanäppäimet ja jäsenlistan tila (myös kibitserilistassa). Puhemoduulit ovat jo valmiina vaiheesta 0.</p>
+  <p class="done-when">Valmis, kun kaksi selainta eri koneilla kuulee toisensa bridgepöydässä ja mikrofoni aukeaa ja sulkeutuu painikkeella ja näppäimellä Alt+K.</p>
+</div>
+
+<div class="phase">
+  <h3>Vaihe 2: viisi korttipeliä (0,5 päivää)</h3>
+  <p>Kunkin pelin <code>socket.js</code>, <code>index.html</code> ja <code>js/&lt;peli&gt;.js</code>.</p>
+  <p class="done-when">Valmis, kun puhe toimii jokaisessa pelissä odotushuoneessa ja pelin aikana.</p>
+</div>
+
+<div class="phase">
+  <h3>Vaihe 3: ohjeet ja käsin testaus (0,5 päivää)</h3>
+  <p>Ohjesivut, testaus NVDA:lla kuulokkeilla ja kaiuttimilla sekä puhelimella.</p>
+</div>
+
+<div class="phase">
+  <h3>Myöhemmin tarvittaessa</h3>
+  <ul>
+    <li>TURN-palvelin, jos käyttäjät raportoivat yhteysongelmia.</li>
+    <li>Äänenvoimakkuus tai mykistys henkilöittäin.</li>
+  </ul>
+</div>
+
+<h2 id="testaus">Testaus</h2>
+<ul>
+  <li><strong>Automaattiset (node --test):</strong> välitys samassa pöydässä; välityksen hylkäys eri pöytään tai henkilölle, joka ei ole puheessa; <code>voice-left</code> lähtee poistumisessa ja katkeamisessa; kibitser saa ja välittää viestit kuten pelaaja; liian suuri viesti hylätään. Itse WebRTC:tä ei testata Nodessa.</li>
+  <li><strong>Käsin:</strong> kaksi selainta samalla koneella (kuulokkeet!), kaksi konetta eri verkoissa (esim. puhelin mobiiliyhteydellä), Chrome, Firefox, Edge ja iOS Safari. Yhteyden tilaa voi seurata osoitteessa <code>chrome://webrtc-internals</code>.</li>
+  <li><strong>Ruudunlukija:</strong> NVDA ja JAWS. Tarkistetaan, että painikkeen tila luetaan oikein, ilmoitukset eivät ylikirjoita peli-ilmoituksia ja <kbd>Alt+K</kbd> toimii myös silloin, kun kohdistus on kortissa.</li>
+</ul>
+
+<h2 id="avoimet">Avoimet kysymykset</h2>
+<ol class="steps">
+  <li><strong>Alkaako kuuntelu automaattisesti?</strong> Suositus: kyllä, koska silloin tarvitaan vain yksi painike. Vaihtoehto on erillinen ”Liity puheeseen” -painike, joka säästää yhteyksiä mutta lisää yhden vaiheen.</li>
+  <li><strong>Hankitaanko TURN heti?</strong> Suositus: ei. Päätös tehdään puhetestin tulosten perusteella.</li>
+  <li><strong>Mitä puhetestille tehdään testijakson jälkeen?</strong> Vaihtoehdot ovat poisto tai jättäminen pysyväksi ominaisuudeksi, jolla voi tarkistaa mikrofonin ja yhteyden ennen peliä. Suositus: päätetään testijakson jälkeen.</li>
+</ol>
+
+</main>
+
+<footer>
+  <p>Suunnitelma laadittu 12.12.2026. Koodiin ei ole tehty muutoksia.</p>
+</footer>
+</body>
+</html>

@@ -33,6 +33,8 @@ require('./hertta/socket').attach(io, { app });
 require('./kasino/socket').attach(io, { app });
 // China hand: nimiavaruus /chinahand ja sivu /chinahand/ (kansiot chinahand/ ja public/chinahand/).
 require('./chinahand/socket').attach(io, { app });
+// Puhetesti (ks. puhe.html, vaihe 0): nimiavaruus /puhetesti ja sivu /puhetesti/.
+require('./puhetesti/socket').attach(io);
 
 // Server state
 const tables = new Map(); // Active tables by code
