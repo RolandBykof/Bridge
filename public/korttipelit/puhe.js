@@ -477,7 +477,7 @@
     // Pöytien puhepaneeli: mikrofonipainike, Salli ääni -painike ja tila.
     // container on tyhjä elementti sivulla. Peli kutsuu sync(atTable) aina
     // näkymän vaihtuessa ja tilapäivityksen tullessa sekä handleKey(e)
-    // näppäinkäsittelijässään (Alt+K, Alt+Shift+K). Palauttaa null, jos selain
+    // näppäinkäsittelijässään (Alt+M, Alt+Shift+M). Palauttaa null, jos selain
     // ei tue puhetta (paneeli pysyy piilossa).
     function createPanel({ socket, container, lang = 'en', announce = () => {} }) {
         if (!container || !supported()) return null;
@@ -534,7 +534,7 @@
         }
 
         function handleKey(e) {
-            if (container.hidden || !e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyK') return false;
+            if (container.hidden || !e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyM') return false;
             e.preventDefault();
             if (e.shiftKey) announce(puhe.statusText());
             else puhe.toggleMic();

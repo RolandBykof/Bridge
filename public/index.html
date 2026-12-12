@@ -3064,8 +3064,8 @@ function formatContract(contract, asHtml = false) {
                 { key: 'Alt + H', desc: 'Toggle this help dialog' },
                 { key: 'Alt + I', desc: 'Repeat last screen reader announcement' },
                 { key: 'Alt + B', desc: 'Back/Cancel (context-dependent)' },
-                { key: 'Alt + K', desc: 'At a table: turn your microphone on or off (voice, use headphones)' },
-                { key: 'Alt + Shift + K', desc: 'At a table: tell who has the microphone on' },
+                { key: 'Alt + M', desc: 'At a table: turn your microphone on or off (voice, use headphones)' },
+                { key: 'Alt + Shift + M', desc: 'At a table: tell who has the microphone on' },
                 { key: 'Escape', desc: 'Close help dialog' },
                 { key: 'Tab', desc: 'Navigate between elements' },
                 { key: 'Enter/Space', desc: 'Activate buttons and links' },
@@ -3094,7 +3094,6 @@ function formatContract(contract, asHtml = false) {
                 { key: 'Enter', desc: 'Send chat message (when in chat input)' },
                 
                 { key: '', desc: '--- Game: Basic Controls ---' },
-                { key: 'Alt + M', desc: 'Leave game' },
                 { key: 'Enter', desc: 'Send chat message (when in chat input)' },
                 { key: 'Tab/Arrow keys', desc: 'Navigate between game elements' },
                 
@@ -3757,7 +3756,7 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                     return;
                 }
 
-                // Alt+K mikrofoni, Alt+Shift+K kenen mikrofoni on auki (vain pöydässä).
+                // Alt+M mikrofoni, Alt+Shift+M kenen mikrofoni on auki (vain pöydässä).
                 if (voicePanel && voicePanel.handleKey(e)) return;
 
                 // Process advanced keyboard shortcuts when in game
@@ -4013,12 +4012,6 @@ if (e.altKey && e.key.toLowerCase() === 'b') {
                         }
                     }
 
-                    if (e.altKey && e.key.toLowerCase() === 'm') {
-                        e.preventDefault();
-                        leaveGameFromGame();
-                        return;
-                    }
-                    
                     // Handle bidding level selection (1-7) / minibridge contract level
                     if (['1', '2', '3', '4', '5', '6', '7'].includes(e.key) && !e.altKey && !e.ctrlKey && !e.shiftKey) {
                         if (gameState && gameState.gamePhase === 'bidding' &&

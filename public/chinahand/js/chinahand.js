@@ -1511,7 +1511,7 @@
         if ($('confirm-dialog').open) return;
         if (isTyping()) return;
         if (e.ctrlKey || e.metaKey) return;   // myös AltGr (Ctrl+Alt) ohitetaan
-        if (ui.voice && ui.voice.handleKey(e)) return;   // Alt+K ja Alt+Shift+K: puhe
+        if (ui.voice && ui.voice.handleKey(e)) return;   // Alt+M ja Alt+Shift+M: puhe
         if (e.altKey) {
             if (!e.shiftKey) handleAltKey(e);
             return;

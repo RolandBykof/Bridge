@@ -197,7 +197,7 @@
 
     document.addEventListener('keydown', (e) => {
         if ($('test-view').hidden) return;
-        if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyK') return;
+        if (!e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyM') return;
         e.preventDefault();
         if (e.shiftKey) {
             announce(puhe.statusText());

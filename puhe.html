@@ -103,7 +103,7 @@ footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25r
 <div class="verdict">
   <p><strong>Toteutuksen tila 12.12.2026:</strong> puhetesti (vaihe 0) ja puhe Bridgen sekä viiden korttipelin pöydissä (vaiheet 1–3) on toteutettu. Poikkeamat suunnitelmasta: (1) jäsenlistoihin ei lisätty mikrofonin tilaa, vaan pöydän puhepaneelissa on tilarivi ”Microphone on: …” / ”Mikrofoni auki: …”. Paneelin luo yhteinen funktio <code>Puhe.createPanel</code>, joten pelien koodiin tuli vain muutama rivi. (2) iPhonen Safari estää muiden äänen, kunnes käyttäjä napauttaa sivua, joten paneelissa on tarvittaessa näkyvä painike ”Enable sound” / ”Salli ääni”. (3) Epäonnistunutta yhteyttä ei yritetä uudelleen automaattisesti.</p>
   <p><strong>Ääni kulkee suoraan selainten välillä WebRTC:llä.</strong> Palvelin ei käsittele ääntä lainkaan. Se välittää vain yhteyden muodostamiseen tarvittavat lyhyet viestit olemassa olevan Socket.IO-yhteyden kautta. Uusia npm-paketteja ei tarvita.</p>
-  <p><strong>Jokainen pöydän ihminen yhdistetään automaattisesti kuuntelijaksi, kun hän tulee pöytään.</strong> Mikrofoni on aina aluksi kiinni. Painike ”Avaa mikrofoni” / ”Sulje mikrofoni” (pikanäppäin <kbd>Alt+K</kbd>) kytkee oman äänen päälle ja pois. Yhteyksiä ei tarvitse avata uudelleen.</p>
+  <p><strong>Jokainen pöydän ihminen yhdistetään automaattisesti kuuntelijaksi, kun hän tulee pöytään.</strong> Mikrofoni on aina aluksi kiinni. Painike ”Avaa mikrofoni” / ”Sulje mikrofoni” (pikanäppäin <kbd>Alt+M</kbd>) kytkee oman äänen päälle ja pois. Yhteyksiä ei tarvitse avata uudelleen.</p>
   <p><strong>Yksi yhteinen koodi kaikille peleille:</strong> palvelimelle tiedosto <code>korttipelit/puhe.js</code> (noin 60 riviä) ja selaimelle <code>public/korttipelit/puhe.js</code> (noin 180 riviä). Bridge ja viisi korttipeliä tarvitsevat kukin noin 10–20 riviä liimakoodia.</p>
   <p><strong>Ensin tehdään erillinen puhetesti</strong> (ks. <a href="#puhetesti">Vaihe 0: puhetesti aulassa</a>). Aulaan tulee painike ”Test voice connection”, joka vie yhteiseen puhehuoneeseen. Huoneeseen mahtuu enintään 8 henkeä, eikä siinä ole pöytäkoodeja eikä pelejä. Testi käyttää samaa puhekoodia, jota pöydät käyttävät myöhemmin, joten mitään ei tehdä turhaan.</p>
   <p><strong>Arvioitu työmäärä:</strong> puhetesti noin 1 päivä, sen jälkeen pöydät noin 1,5–2 päivää. Bridgen voi tehdä ensin ja korttipelit sen jälkeen.</p>
@@ -121,7 +121,7 @@ footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25r
     </ul>
   </li>
   <li><strong>Tekstichat on jo olemassa vain Bridgessä</strong> (odotushuone ja pelinäkymä). Puhe toteutetaan sen rinnalle, chatia ei muuteta.</li>
-  <li><strong>Vapaat pikanäppäimet:</strong> Bridgessä <kbd>Alt+M</kbd> on jo varattu (poistu pelistä, <code>index.html:3996</code>), joten sitä ei voi käyttää. <kbd>Alt+K</kbd> on vapaa Bridgessä ja kaikissa viidessä korttipelissä.</li>
+  <li><strong>Pikanäppäimet:</strong> mikrofoni on <kbd>Alt+M</kbd> ja tilan kysely <kbd>Alt+Shift+M</kbd> (päätetty 12.12.2026). Bridgen aiempi <kbd>Alt+M</kbd> (poistu pelistä) poistettiin; pelistä poistutaan painikkeella ”Leave Game”. Korttipeleissä <kbd>Alt+M</kbd> oli vapaa.</li>
 </ul>
 
 <h2 id="tekniikka">Tekniikan valinta</h2>
@@ -161,7 +161,7 @@ footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25r
   <li><strong>Yksi yhteinen huone.</strong> Kaikki testaajat päätyvät samaan huoneeseen. Pöytäkoodeja ei ole. Jos huoneessa on jo 8 henkeä, näytetään ilmoitus ”The voice test is full (8/8). Try again later.”</li>
   <li><strong>Testinäkymä.</strong> Näkymässä on:
     <ul>
-      <li>painike ”Turn microphone on” / ”Turn microphone off” (<kbd>Alt+K</kbd>), sama kuin myöhemmin pöydissä</li>
+      <li>painike ”Turn microphone on” / ”Turn microphone off” (<kbd>Alt+M</kbd>), sama kuin myöhemmin pöydissä</li>
       <li>osallistujalista, jossa jokaisen nimen perässä lukee yhteyden tila ja mikrofonin tila, esim. ”Liisa – connected directly – microphone on”</li>
       <li>painike ”Leave test”, joka palaa aulaan</li>
       <li>muistutus kuulokkeista.</li>
@@ -185,7 +185,7 @@ footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25r
   </tbody>
 </table>
 </div>
-<p>Ruudunlukija ilmoittaa, kun joku liittyy tai poistuu ja kun yhteys johonkin onnistuu tai epäonnistuu. Testissä tämä on hyödyllistä, koska muita ilmoituksia ei ole. <kbd>Alt+Shift+K</kbd> lukee koko listan.</p>
+<p>Ruudunlukija ilmoittaa, kun joku liittyy tai poistuu ja kun yhteys johonkin onnistuu tai epäonnistuu. Testissä tämä on hyödyllistä, koska muita ilmoituksia ei ole. <kbd>Alt+Shift+M</kbd> lukee koko listan.</p>
 
 <h3>Tulosten kirjaaminen</h3>
 <p>Palvelin kirjoittaa lokiin (<code>console.log</code>, näkyy Azuren lokivirrassa) yhden rivin jokaisesta yhteydestä: aika, yhteyden tila ja tyyppi (<code>host</code>, <code>srflx</code> tai <code>relay</code>). Selain lähettää tiedon viestillä <code>voice-stats</code>, kun yhteys on muodostunut tai epäonnistunut. Lokiin ei kirjoiteta nimiä eikä IP-osoitteita. Näin testijakson jälkeen nähdään, kuinka suuri osa yhteyksistä epäonnistui.</p>
@@ -211,7 +211,7 @@ footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25r
   <li><strong>Yksi painike.</strong> Painike näkyy aina, kun pelaaja on pöydässä: Bridgessä sekä odotushuoneessa että pelinäkymässä ja korttipeleissä sekä odotushuoneessa että pelissä. Teksti on ”Avaa mikrofoni” tai ”Sulje mikrofoni”, ja painikkeella on <code>aria-pressed</code>-tila. Bridgessä ja Hertassa tekstit ovat englanniksi (”Turn microphone on/off”), koska nämä käyttöliittymät ovat englanninkielisiä.</li>
   <li><strong>Ensimmäinen avaus kysyy luvan.</strong> Selain näyttää oman mikrofonilupakyselynsä. Jos lupaa ei anneta, ilmoitetaan ”Mikrofonin käyttö estettiin. Salli mikrofoni selaimen osoiterivin asetuksista.” Painike jää tilaan ”Avaa mikrofoni”.</li>
   <li><strong>Sulkeminen sulkee mikrofonin oikeasti.</strong> Mikrofonin raita pysäytetään (<code>track.stop()</code>), jolloin selaimen oma mikrofonimerkki sammuu. Seuraava avaus pyytää mikrofonin uudelleen, mutta selain muistaa luvan eikä kysy sitä toista kertaa.</li>
-  <li><strong>Näkyvä tila.</strong> Pöydän jäsenlistassa nimen perään lisätään teksti ”(mikrofoni auki)”, kun jäsenen mikrofoni on auki. Tilanteen voi lukea myös näppäinyhdistelmällä <kbd>Alt+Shift+K</kbd> (”Mikrofoni auki: Liisa, Pekka. Oma mikrofonisi on kiinni.”).</li>
+  <li><strong>Näkyvä tila.</strong> Pöydän jäsenlistassa nimen perään lisätään teksti ”(mikrofoni auki)”, kun jäsenen mikrofoni on auki. Tilanteen voi lukea myös näppäinyhdistelmällä <kbd>Alt+Shift+M</kbd> (”Mikrofoni auki: Liisa, Pekka. Oma mikrofonisi on kiinni.”).</li>
   <li><strong>Robotit eivät ole mukana</strong>, eikä niille muodosteta yhteyksiä.</li>
   <li><strong>Kaikki pöydän ihmiset ovat puheessa samanarvoisia.</strong> Bridgen kibitserit ja korttipelien katsojat voivat kuunnella ja puhua samalla tavalla kuin pelaajat (päätetty 12.12.2026). Rooleja ei siksi tarvita lainkaan, ja jokainen yhteys on suunnaltaan <code>sendrecv</code>. Huom: Bridgen kibitser näkee kaikki neljä kättä, joten pelaajat luottavat siihen, ettei kibitser kerro kortteja.</li>
   <li><strong>Puhetta ei voi kieltää pöydän asetuksella.</strong> Pöydän luojalla ei ole rastia ”Salli puhe” (päätetty 12.12.2026). Puhe on aina käytettävissä. Mikrofoni on oletuksena kiinni, joten jokainen päättää itse, puhuuko. Pelaajien keskinäinen puhe bridgessä on pöydän pelaajien oma asia.</li>
@@ -303,24 +303,24 @@ puhe.statusText();</code></pre>
 <ul>
   <li>Painike <code>&lt;button type="button" id="mic-button" aria-pressed="false"&gt;Turn microphone on&lt;/button&gt;</code> sijoitetaan pelinäkymän <code>#game-controls</code>-alueelle (<code>index.html:321</code>) ja odotushuoneeseen (<code>#waiting-room-view</code>) chatin viereen. Painikkeita on kaksi, mutta niillä on sama tila. Vaihtoehtoisesti yksi painike voi olla paikassa, joka näkyy molemmissa näkymissä.</li>
   <li>Skriptitagi <code>&lt;script src="korttipelit/puhe.js"&gt;&lt;/script&gt;</code> lisätään ja <code>Puhe.create</code> kutsutaan socketin luonnin jälkeen (<code>index.html:577</code>). <code>join()</code> kutsutaan, kun <code>tableCreated</code>/<code>tableInfo</code>/uudelleenliittyminen onnistuu, ja <code>leave()</code> kutsutaan funktioissa <code>leaveGameFromGame</code> ja odotushuoneesta poistuttaessa.</li>
-  <li>Pikanäppäimet <kbd>Alt+K</kbd> (vaihda) ja <kbd>Alt+Shift+K</kbd> (lue tila) lisätään globaaleihin pikanäppäimiin (<code>index.html:4036</code>, samaan kohtaan kuin <kbd>Alt+H</kbd> ja <kbd>Alt+I</kbd>).</li>
+  <li>Pikanäppäimet <kbd>Alt+M</kbd> (vaihda) ja <kbd>Alt+Shift+M</kbd> (lue tila) lisätään globaaleihin pikanäppäimiin (<code>index.html:4036</code>, samaan kohtaan kuin <kbd>Alt+H</kbd> ja <kbd>Alt+I</kbd>).</li>
   <li>Pelaajalistoihin lisätään teksti ”(microphone on)”.</li>
 </ul>
 
 <h3>Korttipelit (<code>public/&lt;peli&gt;/index.html</code> ja <code>js/&lt;peli&gt;.js</code>)</h3>
 <ul>
   <li>Painike ”Avaa mikrofoni” lisätään sekä odotushuoneen paneeliin (”Poistu pöydästä” -painikkeen viereen) että pelinäkymän <code>.actions</code>-osioon. Skriptitagi <code>../korttipelit/puhe.js</code> lisätään.</li>
-  <li>Kunkin pelin <code>handleAltKey</code>-taulukkoon lisätään <code>KeyK: () =&gt; puhe.toggleMic()</code>. Hertassa ja muissa Alt+Shift-yhdistelmät ohitetaan nyt (<code>if (!e.shiftKey) handleAltKey(e)</code>), joten <kbd>Alt+Shift+K</kbd> lisätään erikseen ennen tätä ehtoa.</li>
+  <li>Kunkin pelin <code>handleAltKey</code>-taulukkoon lisätään <code>KeyM: () =&gt; puhe.toggleMic()</code>. Hertassa ja muissa Alt+Shift-yhdistelmät ohitetaan nyt (<code>if (!e.shiftKey) handleAltKey(e)</code>), joten <kbd>Alt+Shift+M</kbd> lisätään erikseen ennen tätä ehtoa.</li>
   <li><code>join()</code> kutsutaan <code>joined</code>-tapahtumassa ja <code>leave()</code> tapahtumissa <code>left-table</code>, <code>replaced</code> ja <code>table-closed</code>.</li>
 </ul>
 
 <h3>Ohjeet</h3>
-<p><code>public/userguide.html</code> ja kunkin pelin <code>ohje.html</code>: lyhyt kappale puheesta, pikanäppäimet <kbd>Alt+K</kbd> ja <kbd>Alt+Shift+K</kbd> sekä suositus käyttää kuulokkeita.</p>
+<p><code>public/userguide.html</code> ja kunkin pelin <code>ohje.html</code>: lyhyt kappale puheesta, pikanäppäimet <kbd>Alt+M</kbd> ja <kbd>Alt+Shift+M</kbd> sekä suositus käyttää kuulokkeita.</p>
 
 <h2 id="saavutettavuus">Saavutettavuus ja ruudunlukija</h2>
 <ul>
   <li><strong>Kuulokkeet ovat käytännössä välttämättömät ruudunlukijan tai puhesynteesin käyttäjälle.</strong> Selaimen kaiunpoisto poistaa vain sivun itse toistaman äänen. Ruudunlukija (NVDA, JAWS) on erillinen ohjelma, joten sen puhe kaiuttimista kuuluu mikrofoniin ja muille pelaajille. Tämä sanotaan ohjeessa ja ilmoitetaan ensimmäisellä mikrofonin avauksella: ”Mikrofoni auki. Käytä kuulokkeita, jottei ruudunlukijan puhe kuulu muille.”</li>
-  <li><strong>Ilmoitukset kulkevat pelin olemassa olevan ilmoitusjonon kautta</strong> (<code>announceToScreenReader</code> Bridgessä, <code>announcer</code> korttipeleissä), jotta ne eivät ylikirjoita peli-ilmoituksia. Omasta tilasta ilmoitetaan aina (”Mikrofoni auki” / ”Mikrofoni kiinni”). Muiden mikrofonin avaamisesta ja sulkemisesta ei ilmoiteta jokaisella kerralla, koska se katkoisi pelin ilmoituksia. Tieto näkyy jäsenlistassa ja <kbd>Alt+Shift+K</kbd>-komennolla. Puheeseen liittymisestä ja poistumisesta ei ilmoiteta erikseen, koska pöytään tulo ja sieltä lähtö ilmoitetaan jo nyt.</li>
+  <li><strong>Ilmoitukset kulkevat pelin olemassa olevan ilmoitusjonon kautta</strong> (<code>announceToScreenReader</code> Bridgessä, <code>announcer</code> korttipeleissä), jotta ne eivät ylikirjoita peli-ilmoituksia. Omasta tilasta ilmoitetaan aina (”Mikrofoni auki” / ”Mikrofoni kiinni”). Muiden mikrofonin avaamisesta ja sulkemisesta ei ilmoiteta jokaisella kerralla, koska se katkoisi pelin ilmoituksia. Tieto näkyy jäsenlistassa ja <kbd>Alt+Shift+M</kbd>-komennolla. Puheeseen liittymisestä ja poistumisesta ei ilmoiteta erikseen, koska pöytään tulo ja sieltä lähtö ilmoitetaan jo nyt.</li>
   <li><strong>Painike pysyy paikallaan ja käytettävänä.</strong> Sitä ei poisteta eikä aseteta <code>disabled</code>-tilaan kesken käytön, kuten muissakin painikkeissa (vrt. <code>index.html:2706</code>). Tila ilmaistaan sekä tekstillä että <code>aria-pressed</code>-määreellä.</li>
   <li><strong>Pelaajan oma ääni ei kuulu hänelle itselleen.</strong> Paikallista raitaa ei toisteta.</li>
 </ul>
@@ -355,7 +355,7 @@ puhe.statusText();</code></pre>
 <div class="phase">
   <h3>Vaihe 1: Bridgen pöydät (1 päivä)</h3>
   <p>Bridgen palvelinliimat, painikkeet, pikanäppäimet ja jäsenlistan tila (myös kibitserilistassa). Puhemoduulit ovat jo valmiina vaiheesta 0.</p>
-  <p class="done-when">Valmis, kun kaksi selainta eri koneilla kuulee toisensa bridgepöydässä ja mikrofoni aukeaa ja sulkeutuu painikkeella ja näppäimellä Alt+K.</p>
+  <p class="done-when">Valmis, kun kaksi selainta eri koneilla kuulee toisensa bridgepöydässä ja mikrofoni aukeaa ja sulkeutuu painikkeella ja näppäimellä Alt+M.</p>
 </div>
 
 <div class="phase">
@@ -381,7 +381,7 @@ puhe.statusText();</code></pre>
 <ul>
   <li><strong>Automaattiset (node --test):</strong> välitys samassa pöydässä; välityksen hylkäys eri pöytään tai henkilölle, joka ei ole puheessa; <code>voice-left</code> lähtee poistumisessa ja katkeamisessa; kibitser saa ja välittää viestit kuten pelaaja; liian suuri viesti hylätään. Itse WebRTC:tä ei testata Nodessa.</li>
   <li><strong>Käsin:</strong> kaksi selainta samalla koneella (kuulokkeet!), kaksi konetta eri verkoissa (esim. puhelin mobiiliyhteydellä), Chrome, Firefox, Edge ja iOS Safari. Yhteyden tilaa voi seurata osoitteessa <code>chrome://webrtc-internals</code>.</li>
-  <li><strong>Ruudunlukija:</strong> NVDA ja JAWS. Tarkistetaan, että painikkeen tila luetaan oikein, ilmoitukset eivät ylikirjoita peli-ilmoituksia ja <kbd>Alt+K</kbd> toimii myös silloin, kun kohdistus on kortissa.</li>
+  <li><strong>Ruudunlukija:</strong> NVDA ja JAWS. Tarkistetaan, että painikkeen tila luetaan oikein, ilmoitukset eivät ylikirjoita peli-ilmoituksia ja <kbd>Alt+M</kbd> toimii myös silloin, kun kohdistus on kortissa.</li>
 </ul>
 
 <h2 id="avoimet">Avoimet kysymykset</h2>
