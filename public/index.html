@@ -3059,6 +3059,7 @@ function formatContract(contract, asHtml = false) {
             // Complete list of all keyboard shortcuts organized by category
             const allShortcuts = [
                 { key: '', desc: '--- Global Commands (Available Everywhere) ---' },
+                { key: '', desc: 'On a Mac, use the Option key instead of Alt.' },
                 { key: 'Alt + H', desc: 'Toggle this help dialog' },
                 { key: 'Alt + I', desc: 'Repeat last screen reader announcement' },
                 { key: 'Alt + B', desc: 'Back/Cancel (context-dependent)' },
@@ -3745,6 +3746,14 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
             return false;
         }
 
+        // Alt+kirjain tunnistetaan fyysisestä näppäimestä (e.code), ei kirjoitetusta
+        // merkistä: Macin Option-näppäin (Alt) kirjoittaa erikoismerkkejä, esim.
+        // Option+A antaa "å". AltGr (Windowsissa Ctrl+Alt) ei ole Alt-komento, joten
+        // esim. AltGr+E (€) ei laukaise Alt+E:tä. Cmd-yhdistelmät jäävät selaimelle.
+        function isAltLetter(e, letter) {
+            return e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Key' + letter.toUpperCase();
+        }
+
         // KEYBOARD SHORTCUTS
         function setupKeyboardListeners() {
             document.addEventListener('keydown', (e) => {
@@ -3765,27 +3774,27 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                     if (isKibitzer() && handleKibitzerKey(e)) return;
 
                     // Card viewing shortcuts (Own cards)
-                    if (e.altKey && e.key.toLowerCase() === 'a') {
+                    if (isAltLetter(e, 'a')) {
                         e.preventDefault();
                         announceHandSuitWithFocus(myPosition, 'spades');
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 's') {
+                    if (isAltLetter(e, 's')) {
                         e.preventDefault();
                         announceHandSuitWithFocus(myPosition, 'hearts');
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'd') {
+                    if (isAltLetter(e, 'd')) {
                         e.preventDefault();
                         announceHandSuitWithFocus(myPosition, 'diamonds');
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'f') {
+                    if (isAltLetter(e, 'f')) {
                         e.preventDefault();
                         announceHandSuitWithFocus(myPosition, 'clubs');
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'g') {
+                    if (isAltLetter(e, 'g')) {
                         e.preventDefault();
                         announceEntireHand(myPosition);
                         return;
@@ -3793,7 +3802,7 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
 
                     // Card viewing shortcuts (dummy's cards, or the robot declarer's
                     // cards if we've taken over for it -- see getAuxiliaryHandPosition())
-                    if (e.altKey && e.key.toLowerCase() === 'q') {
+                    if (isAltLetter(e, 'q')) {
                         e.preventDefault();
                         const aux = getAuxiliaryHandPosition();
                         if (aux && canViewHandCards(aux)) {
@@ -3803,7 +3812,7 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                         }
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'w') {
+                    if (isAltLetter(e, 'w')) {
                         e.preventDefault();
                         const aux = getAuxiliaryHandPosition();
                         if (aux && canViewHandCards(aux)) {
@@ -3813,7 +3822,7 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                         }
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'e') {
+                    if (isAltLetter(e, 'e')) {
                         e.preventDefault();
                         const aux = getAuxiliaryHandPosition();
                         if (aux && canViewHandCards(aux)) {
@@ -3823,7 +3832,7 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                         }
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'r') {
+                    if (isAltLetter(e, 'r')) {
                         e.preventDefault();
                         const aux = getAuxiliaryHandPosition();
                         if (aux && canViewHandCards(aux)) {
@@ -3833,7 +3842,7 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                         }
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 't') {
+                    if (isAltLetter(e, 't')) {
                         e.preventDefault();
                         const aux = getAuxiliaryHandPosition();
                         if (aux && canViewHandCards(aux)) {
@@ -3845,13 +3854,13 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                     }
 
                     // Game state shortcuts
-if (e.altKey && e.key.toLowerCase() === 'c') {
+if (isAltLetter(e, 'c')) {
     e.preventDefault();
     // Kummankin joukkueen tikkimäärä (pelivaiheessa/pelin päätyttyä; muulloin ilmoitus ettei pisteitä ole vielä)
     announceScore();
     return;
 }
-if (e.altKey && e.key.toLowerCase() === 'b') {
+if (isAltLetter(e, 'b')) {
     e.preventDefault();
     // Bridge: lue kaikki tehdyt tarjoukset. Minibridge: lue pelaajien HCP-pisteet.
     // Pelinvientiharjoitus: sopimus, tarvittavat ja saadut tikit.
@@ -3864,17 +3873,17 @@ if (e.altKey && e.key.toLowerCase() === 'b') {
     }
     return;
 }
-                    if (e.altKey && e.key.toLowerCase() === 'x') {
+                    if (isAltLetter(e, 'x')) {
                         e.preventDefault();
                         announceGameState();
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'v') {
+                    if (isAltLetter(e, 'v')) {
                         e.preventDefault();
                         announceCurrentPlayer();
                         return;
                     }
-                    if (e.altKey && e.key.toLowerCase() === 'p') {
+                    if (isAltLetter(e, 'p')) {
                         e.preventDefault();
                         // Cumulative points at the table across deals (bridge
                         // rubber-style scoring, or minibridge's own scoring) --
@@ -4045,19 +4054,19 @@ if (e.altKey && e.key.toLowerCase() === 'b') {
                 }
 
                 // Global shortcuts
-                if (e.altKey && e.key.toLowerCase() === 'h') {
+                if (isAltLetter(e, 'h')) {
                     e.preventDefault();
                     toggleHelp();
                     return;
                 }
 
-                if (e.altKey && e.key.toLowerCase() === 'i') {
+                if (isAltLetter(e, 'i')) {
                     e.preventDefault();
                     repeatLastAnnouncement();
                     return;
                 }
 
-                if (e.altKey && e.key.toLowerCase() === 'b') {
+                if (isAltLetter(e, 'b')) {
                     e.preventDefault();
                     if (currentView === 'create-table' || currentView === 'join-table') {
                         showBridgeMenu();
@@ -4068,20 +4077,20 @@ if (e.altKey && e.key.toLowerCase() === 'b') {
                 }
 
                 // View-specific shortcuts
-                if (currentView === 'create-table' && e.altKey && e.key.toLowerCase() === 'c') {
+                if (currentView === 'create-table' && isAltLetter(e, 'c')) {
                     e.preventDefault();
                     createTable();
-                } else if (currentView === 'join-table' && e.altKey && e.key.toLowerCase() === 'j') {
+                } else if (currentView === 'join-table' && isAltLetter(e, 'j')) {
                     e.preventDefault();
                     joinTable();
                 } else if (currentView === 'waiting-room') {
-                    if (e.altKey && e.key.toLowerCase() === 's') {
+                    if (isAltLetter(e, 's')) {
                         e.preventDefault();
                         startGameFromWaiting();
-                    } else if (e.altKey && e.key.toLowerCase() === 'l') {
+                    } else if (isAltLetter(e, 'l')) {
                         e.preventDefault();
                         leaveTableFromWaiting();
-                    } else if (e.altKey && e.key.toLowerCase() === 'c') {
+                    } else if (isAltLetter(e, 'c')) {
                         e.preventDefault();
                         document.getElementById('waiting-chat-input').focus();
                     }
