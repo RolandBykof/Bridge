@@ -113,7 +113,10 @@
 
         function createPeer(id, name, peerMicOn, offerer) {
             const pc = new RTCPeerConnection({ iceServers });
-            const transceiver = pc.addTransceiver('audio', { direction: 'sendrecv' });
+            // Vain tarjoaja luo äänikanavan itse. Selain ei käytä addTransceiver-
+            // kutsulla luotua kanavaa vastaukseen, vaan luo tarjousta varten oman;
+            // vastaaja ottaa sen käyttöön tarjouksen käsittelyn jälkeen (useOfferedAudio).
+            const transceiver = offerer ? pc.addTransceiver('audio', { direction: 'sendrecv' }) : null;
             const audio = document.createElement('audio');
             audio.autoplay = true;
             audio.setAttribute('playsinline', '');
@@ -122,11 +125,11 @@
 
             const peer = {
                 id, name: name || '?', micOn: !!peerMicOn, offerer,
-                pc, sender: transceiver.sender, audio,
+                pc, sender: transceiver ? transceiver.sender : null, audio,
                 state: 'connecting', type: null, pending: []
             };
             const track = micTrack();
-            if (track) peer.sender.replaceTrack(track).catch(() => {});
+            if (track && peer.sender) peer.sender.replaceTrack(track).catch(() => {});
 
             pc.ontrack = (e) => {
                 audio.srcObject = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
@@ -243,6 +246,18 @@
             changed();
         }
 
+        // Vastaaja: tarjouksen äänikanava lähettämään ja vastaanottamaan, ja
+        // mikrofoni siihen, jos se on jo auki. Kutsutaan ennen createAnswer-kutsua.
+        async function useOfferedAudio(peer) {
+            const transceiver = peer.pc.getTransceivers().find(tr =>
+                tr.mid !== null && tr.receiver && tr.receiver.track && tr.receiver.track.kind === 'audio');
+            if (!transceiver) return;
+            transceiver.direction = 'sendrecv';
+            peer.sender = transceiver.sender;
+            const track = micTrack();
+            if (track) await peer.sender.replaceTrack(track).catch(() => {});
+        }
+
         async function flushPending(peer) {
             const list = peer.pending.splice(0);
             for (const candidate of list) {
@@ -289,6 +304,7 @@
                 changed();
                 try {
                     await peer.pc.setRemoteDescription(msg.description);
+                    await useOfferedAudio(peer);
                     await flushPending(peer);
                     const answer = await peer.pc.createAnswer();
                     await peer.pc.setLocalDescription(answer);
@@ -347,7 +363,9 @@
             micStream = null;
             const wasOn = micOn;
             micOn = false;
-            for (const peer of peers.values()) peer.sender.replaceTrack(null).catch(() => {});
+            for (const peer of peers.values()) {
+                if (peer.sender) peer.sender.replaceTrack(null).catch(() => {});
+            }
             updateButton();
             return wasOn;
         }
@@ -381,7 +399,9 @@
                 socket.emit('voice-mic', { on: false });
                 announce(t.ended);
             };
-            for (const peer of peers.values()) peer.sender.replaceTrack(track).catch(() => {});
+            for (const peer of peers.values()) {
+                if (peer.sender) peer.sender.replaceTrack(track).catch(() => {});
+            }
             micOn = true;
             updateButton();
             socket.emit('voice-mic', { on: true });
