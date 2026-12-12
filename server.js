@@ -17,6 +17,7 @@ const { dealCards, countHcp } = require('./lib/deal');
 const Pbn = require('./lib/pbn');
 const Practice = require('./lib/practice/table');
 const practiceBank = require('./lib/practice/bank').createBank();
+const Puhe = require('./korttipelit/puhe');
 
 // Initialize Express app and server
 const app = express();
@@ -123,7 +124,10 @@ io.on('connection', (socket) => {
     position: null,
     connected: Date.now()
   });
-  
+
+  // Puhe (ks. puhe.html): pöydän pelaajat ja kibitserit.
+  Puhe.attachVoice(io.of('/'), socket, { peersOf: s => voicePeersOf(s.id), selfOf: voiceSelfOf });
+
   // Message handling
   socket.on('getActiveTables', () => {
     sendActiveTables(socket);
@@ -356,7 +360,8 @@ io.on('connection', (socket) => {
 function handleDisconnect(playerId) {
   const player = players.get(playerId);
   if (!player) return;
-  
+  leaveTableVoice(player.socket);
+
   console.log(`Player ${playerId} disconnected from table ${player.table || 'none'}`);
   
   // Jos pelaaja on pöydässä
@@ -486,6 +491,50 @@ function tableHasHumans(table) {
     (!!table.kibitzers && table.kibitzers.size > 0);
 }
 
+// ===== Puhe (ks. puhe.html) =====
+
+// Saman pöydän muut yhdistetyt ihmiset: pelaajat ja kibitserit (robotit eivät).
+function voicePeersOf(socketId) {
+  const player = players.get(socketId);
+  const table = player && player.table ? tables.get(player.table) : null;
+  if (!table) return [];
+  const result = [];
+  for (const pos of SEATS) {
+    const seat = table.players[pos];
+    if (!seat || seat.type !== 'human' || !seat.id || seat.id === socketId || seat.disconnected) continue;
+    const other = players.get(seat.id);
+    if (other && other.table === table.code && other.position === pos) {
+      result.push({ socketId: seat.id, name: seat.name });
+    }
+  }
+  for (const kibitzer of table.kibitzers ? table.kibitzers.values() : []) {
+    if (kibitzer.disconnected || !kibitzer.id || kibitzer.id === socketId) continue;
+    const other = players.get(kibitzer.id);
+    if (other && other.kibitzer && other.table === table.code) {
+      result.push({ socketId: kibitzer.id, name: kibitzer.name });
+    }
+  }
+  return result;
+}
+
+// Oma nimi, jos yhteys istuu pöydässä tai on sen kibitser; muuten null.
+function voiceSelfOf(socket) {
+  const player = players.get(socket.id);
+  const table = player && player.table ? tables.get(player.table) : null;
+  if (!table) return null;
+  if (player.kibitzer) {
+    const kibitzer = kibitzerOf(table, socket.id);
+    return kibitzer ? { name: kibitzer.name } : null;
+  }
+  const seat = player.position ? table.players[player.position] : null;
+  return seat && seat.id === socket.id ? { name: seat.name } : null;
+}
+
+// Kutsutaan ennen kuin yhteys irrotetaan pöydästä (player.table muuttuu).
+function leaveTableVoice(socket) {
+  if (socket) Puhe.leaveVoice(io.of('/'), socket, voicePeersOf(socket.id));
+}
+
 function deleteTable(table) {
   if (table.pendingNextDealTimeout) {
     clearTimeout(table.pendingNextDealTimeout);
@@ -516,6 +565,7 @@ function attachKibitzer(table, socket, playerId, kibitzer) {
   if (kibitzer.id && kibitzer.id !== playerId) {
     const old = players.get(kibitzer.id);
     if (old && old.table === table.code && old.kibitzer) {
+      leaveTableVoice(old.socket);
       old.table = null;
       old.kibitzer = false;
       if (old.socket) old.socket.leave(table.code);
@@ -592,6 +642,7 @@ function removeKibitzer(table, kibitzer, { disabled = false } = {}) {
         message: 'The table creator turned off kibitzing. You were removed from the table.'
       });
     }
+    leaveTableVoice(player.socket);
     if (player.socket) player.socket.leave(table.code);
     player.table = null;
     player.position = null;
@@ -682,6 +733,7 @@ function takeOverSeat(table, position, socket, playerId) {
   if (seat.id !== playerId) {
     const old = players.get(seat.id);
     if (old && old.table === table.code && old.position === position) {
+      leaveTableVoice(old.socket);
       old.table = null;
       old.position = null;
       if (old.socket) old.socket.leave(table.code);
@@ -1044,7 +1096,8 @@ function removeFromTable(socket, playerId) {
     sendError(socket, 'You are not in any table');
     return;
   }
-  
+  leaveTableVoice(socket);
+
   const table = tables.get(player.table);
   if (!table) {
     player.table = null;
@@ -1076,7 +1129,8 @@ function removeFromTable(socket, playerId) {
  */
 function removePlayerFromTable(player, table) {
   const position = player.position;
-  
+  leaveTableVoice(player.socket);
+
   // Remove player from table
   table.players[position] = null;
   

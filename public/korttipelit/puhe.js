@@ -23,6 +23,9 @@
             ended: 'The microphone stopped working. Microphone off.',
             soundBlocked: 'The browser blocked the sound of the other people. Press Enable sound.',
             notJoined: 'Voice is not connected yet.',
+            region: 'Voice',
+            enableSound: 'Enable sound',
+            failed: name => `Voice connection to ${name} failed.`,
             nobodyMic: 'No one else has the microphone on.',
             othersMic: names => `Microphone on: ${names}.`,
             yourMic: on => on ? 'Your microphone is on.' : 'Your microphone is off.'
@@ -39,6 +42,9 @@
             ended: 'Mikrofoni lakkasi toimimasta. Mikrofoni kiinni.',
             soundBlocked: 'Selain esti muiden äänen. Paina Salli ääni.',
             notJoined: 'Puhe ei ole vielä yhdistetty.',
+            region: 'Puhe',
+            enableSound: 'Salli ääni',
+            failed: name => `Puheyhteys henkilöön ${name} ei onnistunut.`,
             nobodyMic: 'Kenenkään muun mikrofoni ei ole auki.',
             othersMic: names => `Mikrofoni auki: ${names}.`,
             yourMic: on => on ? 'Oma mikrofonisi on auki.' : 'Oma mikrofonisi on kiinni.'
@@ -333,6 +339,12 @@
             }
         });
 
+        // Palvelin ei vielä tunne meitä pöydän jäseneksi: yritetään uudelleen,
+        // kun sivu kutsuu join() seuraavan kerran.
+        socket.on('voice-unavailable', () => {
+            joined = false;
+        });
+
         socket.on('voice-mic', (data) => {
             const peer = data && peers.get(data.id);
             if (!peer) return;
@@ -462,5 +474,75 @@
         };
     }
 
-    root.Puhe = { create, supported, TEXTS };
+    // Pöytien puhepaneeli: mikrofonipainike, Salli ääni -painike ja tila.
+    // container on tyhjä elementti sivulla. Peli kutsuu sync(atTable) aina
+    // näkymän vaihtuessa ja tilapäivityksen tullessa sekä handleKey(e)
+    // näppäinkäsittelijässään (Alt+K, Alt+Shift+K). Palauttaa null, jos selain
+    // ei tue puhetta (paneeli pysyy piilossa).
+    function createPanel({ socket, container, lang = 'en', announce = () => {} }) {
+        if (!container || !supported()) return null;
+        const t = TEXTS[lang] || TEXTS.en;
+        if (!document.getElementById('voice-panel-style')) {
+            const style = document.createElement('style');
+            style.id = 'voice-panel-style';
+            style.textContent = '.voice-panel{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.5rem 0 1rem}'
+                + '.voice-panel[hidden],.voice-panel [hidden]{display:none}';
+            document.head.appendChild(style);
+        }
+        container.hidden = true;
+        container.classList.add('voice-panel');
+        container.setAttribute('role', 'region');
+        container.setAttribute('aria-label', t.region);
+        container.textContent = '';
+
+        const soundButton = document.createElement('button');
+        soundButton.type = 'button';
+        soundButton.textContent = t.enableSound;
+        soundButton.hidden = true;
+        const micButton = document.createElement('button');
+        micButton.type = 'button';
+        micButton.className = 'voice-mic-button';
+        const status = document.createElement('span');
+        status.className = 'voice-status';
+        container.append(soundButton, micButton, ' ', status);
+
+        let puhe = null;
+        function updateStatus() {
+            if (!puhe) return;
+            const names = puhe.peers().filter(p => p.micOn).map(p => p.name);
+            status.textContent = names.length ? t.othersMic(names.join(', ')) : '';
+        }
+
+        puhe = create({
+            socket, button: micButton, announce, lang,
+            onPeersChanged: updateStatus,
+            onMicChanged: updateStatus,
+            onConnectionState(peer) {
+                if (peer.state === 'failed') announce(t.failed(peer.name));
+            },
+            onAudioBlocked(blocked) {
+                if (!blocked && document.activeElement === soundButton) micButton.focus();
+                soundButton.hidden = !blocked;
+            }
+        });
+        soundButton.addEventListener('click', () => puhe.unlockAudio());
+
+        function sync(atTable) {
+            container.hidden = !atTable;
+            if (atTable) puhe.join();
+            else puhe.leave();
+        }
+
+        function handleKey(e) {
+            if (container.hidden || !e.altKey || e.ctrlKey || e.metaKey || e.code !== 'KeyK') return false;
+            e.preventDefault();
+            if (e.shiftKey) announce(puhe.statusText());
+            else puhe.toggleMic();
+            return true;
+        }
+
+        return { puhe, sync, handleKey };
+    }
+
+    root.Puhe = { create, createPanel, supported, TEXTS };
 })(typeof window !== 'undefined' ? window : this);

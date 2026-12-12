@@ -470,6 +470,7 @@
     let currentView = null;
 
     function showView(name) {
+        if (ui.voice) ui.voice.sync(name === 'lobby' || name === 'game');
         $('start-view').hidden = name !== 'start';
         $('lobby-view').hidden = name !== 'lobby';
         $('game-view').hidden = name !== 'game';
@@ -1112,6 +1113,7 @@
         if ($('confirm-dialog').open) return;
         if (isTyping()) return;
         if (e.ctrlKey || e.metaKey) return;   // myös AltGr (Ctrl+Alt) ohitetaan
+        if (ui.voice && ui.voice.handleKey(e)) return;   // Alt+K ja Alt+Shift+K: puhe
         if (e.altKey) {
             if (!e.shiftKey) handleAltKey(e);
             return;
@@ -1149,6 +1151,8 @@
     // ===== Yhteys palvelimeen =====
 
     const socket = io('/ristiseiska');
+    // Puhe (ks. puhe.html): mikrofoni ja muiden ääni pöydässä.
+    ui.voice = window.Puhe ? Puhe.createPanel({ socket, container: $('voice-panel'), lang: 'fi', announce: respond }) : null;
 
     function showStartError(text) {
         $('start-error').textContent = text;

@@ -24,6 +24,7 @@
     <div id="announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
 
     <main id="main">
+        <div id="voice-panel" hidden></div>
         <section id="start-view" aria-labelledby="start-heading">
             <h2 id="start-heading">Pelaa ristiseiskaa</h2>
             <p id="start-error" class="error" role="alert"></p>
@@ -134,6 +135,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="../korttipelit/kortit.js"></script>
+    <script src="../korttipelit/puhe.js"></script>
     <script src="js/ristiseiska.js"></script>
 </body>
 </html>

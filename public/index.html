@@ -72,6 +72,9 @@
             </div>
         </div>
 
+        <!-- Puhe pöydässä (odotushuone ja peli). Sisällön luo public/korttipelit/puhe.js. -->
+        <div id="voice-panel" hidden></div>
+
         <section id="help-section" style="display: none;" role="dialog" aria-labelledby="help-title">
             <h2 id="help-title" tabindex="-1">Shortcuts</h2>
             <div class="help-content">
@@ -360,6 +363,7 @@
     </div>
 
     <script src="/socket.io/socket.io.js"></script>
+    <script src="korttipelit/puhe.js"></script>
     <script src="js/dd-review.js"></script>
     <script>
         // GLOBAL STATE
@@ -409,6 +413,7 @@
         let availableJoinPositions = [];
         let lastAnnouncementTime = 0;
         let socket = null;
+        let voicePanel = null;   // Puhe pöydässä (ks. puhe.html, public/korttipelit/puhe.js)
         // Double dummy review of the deal that just ended, while it's open:
         // { index, tricks, originalHands, contract, declarer, trump,
         //   optimumTricks, actualTricks, startedBy }. See "DOUBLE DUMMY REVIEW".
@@ -583,7 +588,14 @@
                 reconnectionDelay: 1000,
                 reconnectionAttempts: 5
             });
-            
+
+            if (window.Puhe) {
+                voicePanel = Puhe.createPanel({
+                    socket, container: document.getElementById('voice-panel'), lang: 'en', announce: announceUrgent
+                });
+                if (voicePanel) voicePanel.sync(isAtTable());
+            }
+
             return socket;
         }
 
@@ -804,6 +816,7 @@
                 updateHelpContent();
                 updateStatus();
                 updateActionButtons();
+                if (voicePanel) voicePanel.sync(isAtTable());
             }
         }
 
@@ -3051,6 +3064,8 @@ function formatContract(contract, asHtml = false) {
                 { key: 'Alt + H', desc: 'Toggle this help dialog' },
                 { key: 'Alt + I', desc: 'Repeat last screen reader announcement' },
                 { key: 'Alt + B', desc: 'Back/Cancel (context-dependent)' },
+                { key: 'Alt + K', desc: 'At a table: turn your microphone on or off (voice, use headphones)' },
+                { key: 'Alt + Shift + K', desc: 'At a table: tell who has the microphone on' },
                 { key: 'Escape', desc: 'Close help dialog' },
                 { key: 'Tab', desc: 'Navigate between elements' },
                 { key: 'Enter/Space', desc: 'Activate buttons and links' },
@@ -3742,6 +3757,9 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                     return;
                 }
 
+                // Alt+K mikrofoni, Alt+Shift+K kenen mikrofoni on auki (vain pöydässä).
+                if (voicePanel && voicePanel.handleKey(e)) return;
+
                 // Process advanced keyboard shortcuts when in game
                 if (currentView === 'game') {
                     // Double dummy review keys first: Alt+Shift+P would
@@ -4232,6 +4250,8 @@ if (e.altKey && e.key.toLowerCase() === 'b') {
             });
 
             socket.on('tableInfo', (data) => {
+                // Yhteys palasi odotushuoneessa: liitytään puheeseen uudelleen.
+                if (voicePanel && isAtTable()) voicePanel.sync(true);
                 if (!data) {
                     showErrorWithAnnouncement('Invalid server response');
                     return;

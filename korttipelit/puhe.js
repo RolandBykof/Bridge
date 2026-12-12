@@ -67,7 +67,11 @@ function attachVoice(nsp, socket, { peersOf, selfOf, log = null, ice = DEFAULT_I
     }
 
     socket.on('voice-join', () => {
-        if (!selfOf(socket)) return;
+        if (!selfOf(socket)) {
+            // Ei (vielä) pöydässä: selain yrittää uudelleen seuraavalla tilapäivityksellä.
+            socket.emit('voice-unavailable');
+            return;
+        }
         socket.data.voice = true;
         socket.data.micOn = false;
         socket.emit('voice-peers', {
@@ -124,4 +128,45 @@ function leaveVoice(nsp, socket, peers) {
     }
 }
 
-module.exports = { attachVoice, leaveVoice, cleanSignal, iceServers, MAX_SDP_LENGTH, MAX_CANDIDATE_LENGTH };
+// ===== Korttipelien pöydät (korttipelit/poydat.js) =====
+
+// Pöydän muut yhdistetyt ihmiset (pelaajat ja katsojat), robotit eivät.
+function membersPeers(table, socketId) {
+    return table.members
+        .filter(m => m.type === 'human' && m.connected && m.socketId && m.socketId !== socketId)
+        .map(m => ({ socketId: m.socketId, name: m.name }));
+}
+
+// Liittää puheen korttipelin yhteyteen. current() on pelin oma funktio, joka
+// palauttaa { table, member } tai null. Palauttaa funktion leave(table), jota
+// kutsutaan, kun yhteys poistuu pöydästä tai katkeaa; table annetaan, jos
+// jäsen on jo poistettu pöydästä.
+function attachTableVoice(nsp, socket, current) {
+    const peersOf = () => {
+        const ctx = current();
+        return ctx ? membersPeers(ctx.table, socket.id) : [];
+    };
+    attachVoice(nsp, socket, {
+        peersOf,
+        selfOf: () => {
+            const ctx = current();
+            return ctx && ctx.member.socketId === socket.id && ctx.member.connected ? { name: ctx.member.name } : null;
+        }
+    });
+    return function leave(table) {
+        const ctx = current();
+        const t = table || (ctx && ctx.table);
+        leaveVoice(nsp, socket, t ? membersPeers(t, socket.id) : []);
+    };
+}
+
+// Sama pelaaja avasi pöydän uudessa yhteydessä: vanha yhteys pois puheesta.
+function leaveTableVoiceOf(nsp, table, socketId) {
+    const old = socketId ? nsp.sockets.get(socketId) : null;
+    if (old) leaveVoice(nsp, old, membersPeers(table, socketId));
+}
+
+module.exports = {
+    attachVoice, leaveVoice, attachTableVoice, leaveTableVoiceOf, membersPeers,
+    cleanSignal, iceServers, MAX_SDP_LENGTH, MAX_CANDIDATE_LENGTH
+};

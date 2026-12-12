@@ -12,6 +12,7 @@
 
 const { Game, GameError, PLAYERS } = require('./game.js');
 const { Tables, TableError } = require('../korttipelit/poydat.js');
+const { attachTableVoice, leaveTableVoiceOf } = require('../korttipelit/puhe.js');
 const { SaveStore } = require('../korttipelit/tallennus.js');
 const robotti = require('./robotti.js');
 
@@ -282,6 +283,9 @@ function attach(io, options = {}) {
             return member ? { table, member } : null;
         }
 
+        // Puhe (ks. puhe.html): leaveTableVoice(table) kun yhteys poistuu pöydästä.
+        const leaveTableVoice = attachTableVoice(nsp, socket, current);
+
         function fail(err) {
             if (err instanceof TableError || err instanceof GameError) {
                 socket.emit('action-error', { text: err.message });
@@ -328,6 +332,7 @@ function attach(io, options = {}) {
             const existing = table.memberByToken(data.token);
             if (existing) {
                 if (existing.connected && existing.socketId && existing.socketId !== socket.id) {
+                    leaveTableVoiceOf(nsp, table, existing.socketId);
                     nsp.to(existing.socketId).emit('replaced');
                 }
                 table.reconnect(existing, socket.id);
@@ -447,6 +452,7 @@ function attach(io, options = {}) {
             if (!ctx) return;
             try {
                 const events = ctx.table.leave(ctx.member);
+                leaveTableVoice(ctx.table);
                 socket.data.tableCode = null;
                 socket.data.token = null;
                 socket.emit('left-table');
@@ -503,6 +509,7 @@ function attach(io, options = {}) {
 
         socket.on('disconnect', () => {
             const ctx = current();
+            if (ctx) leaveTableVoice(ctx.table);
             if (!ctx || ctx.member.socketId !== socket.id) return;
             const { table, member } = ctx;
             const waiting = (table.gameRunning() && table.inGame(member)) || table.isSavedPlayer(member);
