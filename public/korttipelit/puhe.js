@@ -4,8 +4,9 @@
 // lähettimeen replaceTrack-kutsulla, joten yhteyksiä ei neuvotella uudelleen.
 //
 //   const puhe = Puhe.create({ socket, button, announce, lang: 'en',
-//                              onPeersChanged(peers), onConnectionState(peer), onMicChanged(on) });
-//   puhe.join(); puhe.leave(); puhe.toggleMic(); puhe.statusText();
+//                              onPeersChanged(peers), onConnectionState(peer), onMicChanged(on),
+//                              onAudioBlocked(blocked) });
+//   puhe.join(); puhe.leave(); puhe.toggleMic(); puhe.statusText(); puhe.unlockAudio();
 (function (root) {
     'use strict';
 
@@ -20,6 +21,7 @@
             missing: 'No microphone was found.',
             micError: 'The microphone could not be opened.',
             ended: 'The microphone stopped working. Microphone off.',
+            soundBlocked: 'The browser blocked the sound of the other people. Press Enable sound.',
             notJoined: 'Voice is not connected yet.',
             nobodyMic: 'No one else has the microphone on.',
             othersMic: names => `Microphone on: ${names}.`,
@@ -35,6 +37,7 @@
             missing: 'Mikrofonia ei löytynyt.',
             micError: 'Mikrofonia ei voitu avata.',
             ended: 'Mikrofoni lakkasi toimimasta. Mikrofoni kiinni.',
+            soundBlocked: 'Selain esti muiden äänen. Paina Salli ääni.',
             notJoined: 'Puhe ei ole vielä yhdistetty.',
             nobodyMic: 'Kenenkään muun mikrofoni ei ole auki.',
             othersMic: names => `Mikrofoni auki: ${names}.`,
@@ -75,7 +78,8 @@
     }
 
     function create({ socket, button = null, announce = () => {}, lang = 'en',
-                      onPeersChanged = () => {}, onConnectionState = () => {}, onMicChanged = () => {} }) {
+                      onPeersChanged = () => {}, onConnectionState = () => {}, onMicChanged = () => {},
+                      onAudioBlocked = () => {} }) {
         const t = TEXTS[lang] || TEXTS.en;
         const peers = new Map();          // socketId -> peer
         const earlyCandidates = new Map(); // ehdokkaat, jotka tulivat ennen tarjousta
@@ -85,6 +89,7 @@
         let micOn = false;
         let micBusy = false;
         let hintGiven = false;
+        let audioBlocked = false;
 
         function publicPeer(p) {
             return { id: p.id, name: p.name, micOn: p.micOn, state: p.state, type: p.type };
@@ -125,8 +130,7 @@
 
             pc.ontrack = (e) => {
                 audio.srcObject = e.streams && e.streams[0] ? e.streams[0] : new MediaStream([e.track]);
-                const playing = audio.play();
-                if (playing && playing.catch) playing.catch(() => {});
+                playPeer(peer);
             };
             pc.onicecandidate = (e) => {
                 if (e.candidate) socket.emit('voice-signal', { to: id, candidate: e.candidate.toJSON() });
@@ -150,7 +154,61 @@
             try { peer.pc.close(); } catch (err) { /* jo suljettu */ }
             peer.audio.srcObject = null;
             peer.audio.remove();
+            if (!anyPaused()) setAudioBlocked(false);
         }
+
+        // ===== Toistonesto =====
+        // Safari (erityisesti iPhonessa) voi estää äänen toiston, jos play()
+        // ei käynnisty suoraan käyttäjän napautuksesta. Silloin toistoa
+        // yritetään uudelleen seuraavasta napautuksesta tai näppäimen painalluksesta
+        // ja sivulle kerrotaan (onAudioBlocked), jotta se voi näyttää painikkeen.
+
+        function anyPaused() {
+            for (const peer of peers.values()) {
+                if (peer.audio.srcObject && peer.audio.paused) return true;
+            }
+            return false;
+        }
+
+        function setAudioBlocked(value) {
+            if (audioBlocked === value) return;
+            audioBlocked = value;
+            onAudioBlocked(value);
+            if (value) announce(t.soundBlocked);
+        }
+
+        function playPeer(peer) {
+            let playing;
+            try {
+                playing = peer.audio.play();
+            } catch (err) {
+                setAudioBlocked(true);
+                return;
+            }
+            if (!playing || !playing.then) return;
+            playing.then(() => {
+                if (!anyPaused()) setAudioBlocked(false);
+            }).catch((err) => {
+                if (peers.get(peer.id) !== peer) return;
+                if (err && err.name === 'AbortError') return;   // uusi srcObject korvasi edellisen
+                setAudioBlocked(true);
+            });
+        }
+
+        // Kutsuttava suoraan käyttäjän toiminnosta (napautus, näppäin), jotta
+        // selain sallii toiston.
+        function unlockAudio() {
+            for (const peer of peers.values()) {
+                if (peer.audio.srcObject && peer.audio.paused) playPeer(peer);
+            }
+        }
+
+        function onUserGesture() {
+            if (audioBlocked) unlockAudio();
+        }
+        document.addEventListener('click', onUserGesture, true);
+        document.addEventListener('touchend', onUserGesture, true);
+        document.addEventListener('keydown', onUserGesture, true);
 
         function currentState(pc) {
             if (pc.connectionState) return pc.connectionState;
@@ -329,6 +387,8 @@
             socket.emit('voice-mic', { on: true });
             announce(hintGiven ? t.opened : t.openedHint);
             hintGiven = true;
+            // Safari sallii toiston, kun sivu käyttää mikrofonia.
+            unlockAudio();
         }
 
         function toggleMic() {
@@ -374,8 +434,9 @@
         }
 
         return {
-            join, leave, toggleMic, statusText,
+            join, leave, toggleMic, statusText, unlockAudio,
             get micOn() { return micOn; },
+            get audioBlocked() { return audioBlocked; },
             get joined() { return joined; },
             peers: () => [...peers.values()].map(publicPeer)
         };

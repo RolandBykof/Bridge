@@ -67,6 +67,12 @@
             render();
         },
         onMicChanged: () => render(),
+        // Safari esti muiden äänen: näytetään painike, jonka painallus sallii toiston.
+        onAudioBlocked(blocked) {
+            const soundButton = $('sound-button');
+            if (!blocked && document.activeElement === soundButton) $('mic-button').focus();
+            soundButton.hidden = !blocked;
+        },
         onConnectionState(peer) {
             if (peer.state === 'connected') announce(`${peer.name}: ${connectionText(peer)}.`);
             else if (peer.state === 'failed') announce(`Voice connection to ${peer.name} failed.`);
@@ -179,6 +185,8 @@
         wantJoined = true;
         socket.emit('test-join', { name });
     });
+
+    $('sound-button').addEventListener('click', () => puhe.unlockAudio());
 
     $('leave-button').addEventListener('click', () => {
         wantJoined = false;
