@@ -246,16 +246,82 @@ test('peli päättyy jaon lopussa 16 pisteeseen ja jakaja kiertää', () => {
     assert.strictEqual(next.players[next.current].id, 'p0');
 });
 
-test('peli päättyy kesken jaon, kun 16 pistettä on varmaa', () => {
+test('16 pistettä kesken jaon ei päätä peliä: jako pelataan loppuun', () => {
     const game = new Game(players(3), { rng: seeded(1), dealerIndex: 2 });
     game.players[0].score = 14;
     setup(game, { hands: ['CQ C2', 'H3 H4', 'H6 H7'], table: 'DA HJ', deck: 'S2 S3 S4 S5 S6 S7 S8 S9 S10 SJ SQ SK' });
     game.players[0].pile = cards('SA');                          // 1 p → 15
     const events = game.take('p0', 'clubs-Q');                   // DA + HJ = 12: ässä → 16
+    assert.ok(!events.some(e => e.type === 'over'));
+    assert.strictEqual(game.phase, 'play');
+    assert.strictEqual(game.players[game.current].id, 'p1');
+});
+
+// Jaon loppu suoraan: pinot ja pisteet ennen jakoa, pöytä tyhjä.
+function finish(n, piles, scores) {
+    const game = new Game(players(n), { rng: seeded(1), dealerIndex: 0 });
+    game.players.forEach((p, i) => {
+        p.hand = [];
+        p.pile = piles[i] ? cards(piles[i]) : [];
+        p.score = scores[i];
+    });
+    game.table = [];
+    game.deck = [];
+    game.lastTaker = null;
+    const events = game.finishRound();
+    events.game = game;
+    return events;
+}
+
+test('jaon jälkeen eniten pisteitä voittaa, vaikka toinen saavutti 16 ensin', () => {
+    // p0 15 + ässä 1 = 16; p1 14 + korttivoitto 1 + patavoitto 2 = 17.
+    const events = finish(2, ['HA H3', 'S4 S5 C6'], [15, 14]);
     const over = events.find(e => e.type === 'over');
-    assert.ok(over && over.early);
+    assert.deepStrictEqual(over.winnerIds, ['p1']);
+    assert.strictEqual(over.winningScore, 17);
+    assert.strictEqual(over.tiebreak, null);
+});
+
+test('tasapisteet: enemmän patoja voittaa', () => {
+    // p0: patavoitto 2. p1: ruutukymppi 2. Kortit 3–3 tasan. Molemmat 14 → 16.
+    const events = finish(2, ['S3 S4 H5', 'D10 C6 C7'], [14, 14]);
+    const over = events.find(e => e.type === 'over');
     assert.deepStrictEqual(over.winnerIds, ['p0']);
-    assert.strictEqual(game.phase, 'over');
+    assert.strictEqual(over.tiebreak, 'spades');
+    assert.deepStrictEqual(over.ranking.map(r => [r.id, r.place]), [['p0', 1], ['p1', 2]]);
+});
+
+test('tasapisteet ja padat tasan: enemmän kortteja voittaa', () => {
+    // p0: ässä 1. p1: korttivoitto 1. Ei patoja. Molemmat 15 → 16.
+    const events = finish(2, ['HA H3', 'C4 C5 C6'], [15, 15]);
+    const over = events.find(e => e.type === 'over');
+    assert.deepStrictEqual(over.winnerIds, ['p1']);
+    assert.strictEqual(over.tiebreak, 'cards');
+});
+
+test('tasapisteet, padat ja kortit tasan: ruutukymppi voittaa', () => {
+    // p0: ruutukymppi 2. p1: kaksi ässää 2. 2 korttia kummallakin, ei patoja.
+    const events = finish(2, ['D10 H3', 'HA CA'], [14, 14]);
+    const over = events.find(e => e.type === 'over');
+    assert.deepStrictEqual(over.winnerIds, ['p0']);
+    assert.strictEqual(over.tiebreak, 'bigCasino');
+});
+
+test('tasapisteet, padat, kortit tasan eikä ruutukymppiä: patakakkonen voittaa', () => {
+    // p0: patakakkonen 1. p1: pata ässä 1. 2 korttia ja 1 pata kummallakin.
+    const events = finish(2, ['H3 S2', 'SA H4'], [15, 15]);
+    const over = events.find(e => e.type === 'over');
+    assert.deepStrictEqual(over.winnerIds, ['p0']);
+    assert.strictEqual(over.tiebreak, 'smallCasino');
+});
+
+test('ratkeamaton tasapeli: pelataan vielä yksi jako', () => {
+    // p0 ja p1 täysin tasan (16, 2 korttia, ei patoja, ei kasinoita); p2 jää alle 16.
+    const events = finish(3, ['H3 H4', 'C3 C4', 'S2 D10 SA S5 S6'], [16, 16, 0]);
+    assert.ok(!events.some(e => e.type === 'over'));
+    assert.ok(events.some(e => e.type === 'round-over'));
+    assert.strictEqual(events.game.phase, 'round-over');
+    assert.deepStrictEqual(events.game.winnerIds, []);
 });
 
 test('getView ja publicEvent eivät paljasta muiden kortteja', () => {

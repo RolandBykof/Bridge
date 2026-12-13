@@ -35,7 +35,7 @@
             <li>Jos tyhjennät koko pöydän, teet <strong>mökin</strong>. Kaksinpelissä, jos vastustajalla on mökkejä, mökkiä ei saa itselle, vaan yksi vastustajan mökeistä kaatuu. Kun pakka on tyhjä (viimeinen käsi), mökkejä ei lasketa.</li>
             <li>Kun kaikki kortit on pelattu, pöytään jääneet kortit menevät sille, joka otti viimeksi.</li>
             <li>Pisteet jaon jälkeen: eniten kortteja 1, eniten patoja 2, jokainen ässä 1, ruutukymppi 2, patakakkonen 1 ja jokainen mökki 1. Jos korttivoitto tai patavoitto menee tasan, sen pisteet siirtyvät seuraavaan jakoon.</li>
-            <li>Peli on 16 pisteeseen. Peli päättyy kesken jaon heti, kun jollakulla on varmasti 16 pistettä. Jos jaon lopussa useampi ylittää 16, pisteet lasketaan järjestyksessä pistekortit ja mökit, kortit, padat, ja ensimmäisenä 16 saavuttanut voittaa.</li>
+            <li>Peli on 16 pisteeseen. Kun joku saavuttaa 16 pistettä, jako pelataan silti loppuun, ja voittaja ratkaistaan jaon jälkeen: eniten pisteitä saanut voittaa. Jos pisteet ovat tasan, voittaja on se, jolla on viimeisessä jaossa enemmän patoja. Jos nekin ovat tasan, ratkaisee enemmän kortteja, sitten ruutukymppi ja lopuksi patakakkonen. Jos tasapeli ei vieläkään ratkea, pelataan vielä yksi jako.</li>
             <li>Peli ei kerro, mitä kannattaa pelata. Laske summat itse pöydästä ja kädestäsi.</li>
         </ul>
 
@@ -54,7 +54,7 @@
         </ul>
 
         <h2>Korttien valinta näppäimistöllä</h2>
-        <p>Kortti valitaan painamalla ensin maata ja sitten arvoa. Esimerkiksi <kbd>S</kbd> ja sitten <kbd>2</kbd> valitsee kortin pata 2. Valittuna on kerrallaan yksi kortti. Kun kortti on valittu, paina <kbd>L</kbd> lyödäksesi sen pöytään tai <kbd>O</kbd> ottaaksesi sillä pöydästä.</p>
+        <p>Kortti valitaan painamalla ensin maata ja sitten arvoa. Esimerkiksi <kbd>S</kbd> ja sitten <kbd>2</kbd> valitsee kortin pata 2. Valittuna on kerrallaan yksi kortti. Jos valitsemallasi kortilla ei voi ottaa pöydästä mitään, se lyödään omalla vuorollasi heti pöytään. Jos kortilla voi ottaa, paina <kbd>L</kbd> lyödäksesi sen pöytään tai <kbd>O</kbd> ottaaksesi sillä pöydästä.</p>
         <div class="table-wrap">
         <table>
             <caption class="sr-only">Maat ja arvot</caption>
@@ -77,7 +77,7 @@
             <li>Hertta jätkällä saat risti jätkän sekä ruutu 8:n ja pata 3:n (8 + 3 = 11).</li>
             <li>Patakakkosella (15) saat ruutu 8:n, pata 3:n, hertta 3:n ja risti ässän (8 + 3 + 3 + 1 = 15).</li>
         </ul>
-        <p>Jos kortilla ei saa mitään, peli kertoo sen, ja kortti jää käteen valituksi. Voit silloin lyödä sen <kbd>L</kbd>:llä tai valita toisen kortin.</p>
+        <p>Omalla vuorollasi kortti, jolla ei saa mitään, lyödään heti pöytään, kun valitset sen. Jos valitset kortin jo ennen omaa vuoroasi ja yrität ottaa sillä, mutta sillä ei saa mitään, peli kertoo sen, ja kortti jää käteen valituksi. Voit silloin lyödä sen <kbd>L</kbd>:llä tai valita toisen kortin.</p>
 
         <h2>Puhe</h2>
         <p>Pöydässä voit puhua muiden kanssa (vain ääni, ei kuvaa). Kuulet muut automaattisesti, kun tulet pöytään. Oma mikrofonisi on aina aluksi kiinni: avaa ja sulje se painikkeella <strong>Avaa mikrofoni</strong> tai näppäimillä <kbd>Alt</kbd>+<kbd>M</kbd>. Puhua voivat kaikki pöydän ihmiset, myös katsojat.</p>
@@ -118,7 +118,7 @@
         <p>Ylärivin <kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> <kbd>R</kbd> ovat pöytä ja niiden alla olevat <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd> oma käsi, samassa maajärjestyksessä.</p>
 
         <h2>Hiiri ja kosketusnäyttö</h2>
-        <p>Valitse kortti napauttamalla sitä. Painike <em>Lyö valittu</em> tekee saman kuin <kbd>L</kbd> ja <em>Ota valitulla</em> saman kuin <kbd>O</kbd>. Painikkeet ovat käytettävissä, kun on vuorosi ja olet valinnut kortin.</p>
+        <p>Valitse kortti napauttamalla sitä. Omalla vuorollasi kortti, jolla ei voi ottaa mitään, lyödään heti pöytään. Painike <em>Lyö valittu</em> tekee saman kuin <kbd>L</kbd> ja <em>Ota valitulla</em> saman kuin <kbd>O</kbd>. Painikkeet ovat käytettävissä, kun on vuorosi ja olet valinnut kortin.</p>
 
         <h2>Asetukset</h2>
         <p><em>Äänet</em> kytkee pelin äänet päälle ja pois. <em>Puhesynteesi</em> lukee ilmoitukset selaimen suomenkielisellä puheella. Jos käytät ruudunlukijaa, puhesynteesi kannattaa pitää pois päältä.</p>

@@ -4591,15 +4591,9 @@ socket.on('trickComplete', (data) => {
     // Vuoron kehys ja "Turn"-merkintä siirtyvät tikin voittajalle
     renderAllHands();
     
-    const winner = positionName(data.winner);
-
-    const isUserNext = (data.nextPlayer === myPosition) ||
-                     (data.nextPlayer === gameState.dummy && gameState.declarer === myPosition) ||
-                     (data.nextPlayer === gameState.declarer && isOverrideDeclarerController());
-
-    const message = isUserNext ? 'Trick to you.' : `Trick to ${winner}.`;
-    
-    announceToScreenReader(message);
+    // Tikin voittaja aina ilmansuuntana (esim. "Trick to North."), myös omalle
+    // tai ohjattavalle kädelle, jotta pelinviejä tietää, kummasta kädestä jatketaan.
+    announceToScreenReader(`Trick to ${positionName(data.winner)}.`);
     updateStatus();
 });
 

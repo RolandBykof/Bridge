@@ -12,8 +12,20 @@
     } = window.Kortit;
     const {
         GAME_END_SCORE, CABIN_POINTS, CARD_WIN_POINTS, SPADE_WIN_POINTS, SURE_CARD_WIN, SURE_SPADE_WIN,
-        pilePoints
+        pilePoints, bestCapture
     } = window.Saannot;
+
+    // Tasapisteiden ratkaisu (kasino/game.js, TIEBREAKS): "Liisalla oli enemmän patoja".
+    const TIEBREAK_TEXTS = {
+        spades: 'enemmän patoja', cards: 'enemmän kortteja',
+        bigCasino: 'ruutukymppi', smallCasino: 'patakakkonen'
+    };
+
+    function tiebreakText(tiebreak, winnerId, winnerName) {
+        if (!TIEBREAK_TEXTS[tiebreak]) return '';
+        const holder = winnerId === myId() ? 'sinulla' : `pelaajalla ${winnerName}`;
+        return `Pisteet olivat tasan. Voittaja ratkesi viimeisen jaon korteista: ${holder} oli ${TIEBREAK_TEXTS[tiebreak]}.`;
+    }
 
     // Kokonaispisteet kesken jaon: aiemmat pisteet, kerätyt pistekortit, mökit sekä
     // kortti- ja patavoitto, jos ne ovat jo varmoja. Jaon päätyttyä pisteet ovat jo
@@ -395,8 +407,8 @@
         const iWon = e.winnerIds.includes(myId());
         const winner = iWon ? 'Voitit' : `Voittaja: ${e.winnerNames[0]}`;
         const ranking = e.ranking.map(r => `${r.place}. ${who(r.id, r.name)} ${r.score}`).join(', ');
-        const early = e.early ? `${iWon ? 'Sinulla' : `Pelaajalla ${e.winnerNames[0]}`} on varmasti ${GAME_END_SCORE} pistettä. ` : '';
-        return `${early}Peli päättyi. ${winner}, ${pistetta(e.winningScore)}. Sijoitukset: ${ranking}.`;
+        const tie = tiebreakText(e.tiebreak, e.winnerIds[0], e.winnerNames[0]);
+        return `Peli päättyi. ${winner}, ${pistetta(e.winningScore)}.${tie ? ` ${tie}` : ''} Sijoitukset: ${ranking}.`;
     }
 
     function startText(e, first) {
@@ -950,11 +962,12 @@
         $('result-heading').textContent = over ? 'Peli päättyi' : `Jako ${g.round} päättyi`;
         if (over) {
             const winner = playerById(g.winnerIds[0]);
-            $('result-winner').textContent = g.winnerIds[0] === myId()
+            const tie = tiebreakText(g.tiebreak, winner.id, winner.name);
+            $('result-winner').textContent = (g.winnerIds[0] === myId()
                 ? `Voitit, ${pistetta(winner.score)}.`
-                : `Voittaja: ${winner.name}, ${pistetta(winner.score)}.`;
+                : `Voittaja: ${winner.name}, ${pistetta(winner.score)}.`) + (tie ? ` ${tie}` : '');
         } else {
-            $('result-winner').textContent = `Peli päättyy, kun joku saavuttaa ${GAME_END_SCORE} pistettä.`;
+            $('result-winner').textContent = `Peli päättyy sen jaon jälkeen, jossa joku saavuttaa ${GAME_END_SCORE} pistettä.`;
         }
         const result = g.roundResult && g.roundResult.round === g.round ? g.roundResult : null;
         $('round-table').hidden = !result;
@@ -1074,6 +1087,12 @@
         }
         ui.selected = id;
         refreshSelection();
+        // Omalla vuorolla kortti, jolla ei voi ottaa mitään, lyödään heti pöytään.
+        // Jos kortilla voi ottaa, pelaaja valitsee edelleen lyönnin (L) tai oton (O).
+        if (g.allowedActions.includes('lay') && !bestCapture(card, g.table)) {
+            socket.emit('lay', { cardId: id });
+            return;
+        }
         respond(`Valittu ${name}.`);
     }
 

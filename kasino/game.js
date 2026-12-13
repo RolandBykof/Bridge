@@ -4,15 +4,25 @@
 //
 // Peli koostuu jaoista. Jaon alussa jokaiselle jaetaan 4 korttia ja pöytään 4.
 // Kun kaikkien kädet ovat tyhjät, jaetaan 4 uutta korttia, kunnes pakka loppuu.
-// Jaon jälkeen lasketaan pisteet, ja peli päättyy, kun joku saavuttaa 16 pistettä
-// (GAME_END_SCORE). Kesken jaon peli päättyy heti, kun jollakulla on varmasti 16.
+// Jaon jälkeen lasketaan pisteet. Kun joku on saavuttanut 16 pistettä
+// (GAME_END_SCORE), jako pelataan aina loppuun ja voittaja ratkaistaan sen jälkeen:
+// eniten pisteitä voittaa, ja tasapisteissä ratkaisevat viimeisen jaon kerätyt
+// kortit (TIEBREAKS).
 
 const { sortCards, cardName } = require('../public/korttipelit/kortit.js');
 const {
     SUITS, HAND_SIZE, TABLE_START, GAME_END_SCORE, CARD_WIN_POINTS, SPADE_WIN_POINTS, CABIN_POINTS,
-    SURE_CARD_WIN, SURE_SPADE_WIN,
     sortTable, bestCapture, summarizePile, pilePoints, uniqueMax
 } = require('../public/kasino/js/saannot.js');
+
+// Tasapisteiden ratkaisu viimeisen jaon kerätyistä korteista tässä järjestyksessä:
+// enemmän patoja, enemmän kortteja, ruutukymppi, patakakkonen.
+const TIEBREAKS = [
+    ['spades', s => s.spades],
+    ['cards', s => s.cards],
+    ['bigCasino', s => (s.bigCasino ? 1 : 0)],
+    ['smallCasino', s => (s.smallCasino ? 1 : 0)]
+];
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 4;
@@ -58,6 +68,8 @@ class Game {
         this.history = [];          // [{ round, points: [pelaajien pisteet istumajärjestyksessä] }]
         this.carry = { cards: 0, spades: 0 };   // tasan menneet voitot siirtyvät seuraavaan jakoon
         this.winnerIds = [];
+        this.tiebreak = null;       // mikä ratkaisi tasapisteet: TIEBREAKS-avain tai null
+        this.finalSummaries = null; // viimeisen jaon kerätyt kortit pelin päätyttyä (sijoitukset)
         this.moves = 0;             // kasvaa jokaisesta siirrosta (robottien ajastus)
         if (progress) this.applyProgress(progress);
         this.startRound();
@@ -218,8 +230,6 @@ class Game {
             taken: capture.cards, cabin,
             knockedId: knocked ? knocked.id : null, knockedName: knocked ? knocked.name : null
         };
-        const early = this.checkEarlyWin();
-        if (early) return [event, ...early];
         return [event, ...this.advance()];
     }
 
@@ -229,47 +239,12 @@ class Game {
         if (this.players.some(p => p.hand.length > 0)) return [];
         if (this.deck.length > 0) {
             this.dealHands();
-            const deal = {
+            return [{
                 type: 'deal', deckCount: this.deck.length, lastHand: this.lastHand,
                 hands: this.players.map(p => ({ id: p.id, cards: p.hand.slice() }))
-            };
-            // Kaksinpelin mökit ovat varmoja vasta viimeisessä kädessä.
-            return [deal, ...(this.lastHand ? this.checkEarlyWin() || [] : [])];
+            }];
         }
         return this.finishRound();
-    }
-
-    // Pelaajan varmat pisteet kesken jaon: pistekortit, mökit (kaksinpelissä vasta,
-    // kun niitä ei voi enää kaataa) sekä kortti- ja patavoitto, jos ne ovat jo varmoja.
-    securedPoints(player) {
-        const summary = summarizePile(player.pile);
-        let points = player.score + pilePoints(summary);
-        if (this.players.length > 2 || this.lastHand) points += player.cabins * CABIN_POINTS;
-        if (summary.cards >= SURE_CARD_WIN) points += CARD_WIN_POINTS + this.carry.cards;
-        if (summary.spades >= SURE_SPADE_WIN) points += SPADE_WIN_POINTS + this.carry.spades;
-        return points;
-    }
-
-    // Peli päättyy kesken jaon heti, kun jollakulla on varmasti 16 pistettä.
-    // Jos useammalla on yhtä paljon, jako jatkuu.
-    checkEarlyWin() {
-        const secured = this.players.map(p => this.securedPoints(p));
-        const top = Math.max(...secured);
-        if (top < GAME_END_SCORE) return null;
-        const leaders = this.players.filter((p, i) => secured[i] === top);
-        if (leaders.length > 1) return null;
-        const player = leaders[0];
-        const points = this.players.map((p, i) => secured[i] - p.score);
-        this.players.forEach((p, i) => { p.score += points[i]; });
-        this.history.push({ round: this.round, points });
-        this.current = null;
-        this.winnerIds = [player.id];
-        this.phase = 'over';
-        return [{
-            type: 'over', early: true,
-            winnerIds: this.winnerIds, winnerNames: [player.name], winningScore: player.score,
-            ranking: this.ranking()
-        }];
     }
 
     finishRound() {
@@ -302,7 +277,6 @@ class Game {
             this.players.map((p, i) => (i === spadeWinner ? spadeWinPoints : 0))
         ];
         const roundPoints = this.players.map((p, i) => steps.reduce((sum, s) => sum + s[i], 0));
-        const before = this.players.map(p => p.score);
         this.players.forEach((p, i) => { p.score += roundPoints[i]; });
         this.history.push({ round: this.round, points: roundPoints });
 
@@ -319,14 +293,17 @@ class Game {
         };
         events.push({ type: 'round-over', ...this.roundResult });
 
-        const winners = this.gameWinners(before, steps);
-        if (winners) {
-            this.winnerIds = winners.map(i => this.players[i].id);
+        const winner = this.gameWinner(summaries);
+        if (winner) {
+            const player = this.players[winner.index];
+            this.winnerIds = [player.id];
+            this.tiebreak = winner.tiebreak;
+            this.finalSummaries = summaries;
             this.phase = 'over';
             events.push({
-                type: 'over', early: false,
-                winnerIds: this.winnerIds, winnerNames: winners.map(i => this.players[i].name),
-                winningScore: this.players[winners[0]].score,
+                type: 'over',
+                winnerIds: this.winnerIds, winnerNames: [player.name],
+                winningScore: player.score, tiebreak: this.tiebreak,
                 ranking: this.ranking()
             });
         } else {
@@ -335,28 +312,44 @@ class Game {
         return events;
     }
 
-    // Voittaja jaon lopussa: se, joka ensimmäisenä laskuvaiheena saavuttaa 16.
-    // Jos useampi saavuttaa sen samassa vaiheessa, enemmän pisteitä voittaa.
-    // Täysi tasapeli ratkaistaan vielä yhdellä jaolla (null).
-    gameWinners(before, steps) {
-        const running = before.slice();
-        for (const step of steps) {
-            step.forEach((points, i) => { running[i] += points; });
-            const reached = running.map((s, i) => i).filter(i => running[i] >= GAME_END_SCORE);
-            if (reached.length === 0) continue;
-            const top = Math.max(...reached.map(i => running[i]));
-            const leaders = reached.filter(i => running[i] === top);
-            if (leaders.length === 1) return leaders;
+    // Voittaja jaon lopussa, kun joku on saavuttanut 16 pistettä: eniten pisteitä.
+    // Tasapisteissä ratkaisevat viimeisen jaon kerätyt kortit (TIEBREAKS).
+    // Palauttaa { index, tiebreak } tai null: kukaan ei ole saavuttanut 16, tai
+    // tasapeli ei ratkea, jolloin pelataan vielä yksi jako.
+    gameWinner(summaries) {
+        const top = Math.max(...this.players.map(p => p.score));
+        if (top < GAME_END_SCORE) return null;
+        let leaders = this.players.map((p, i) => i).filter(i => this.players[i].score === top);
+        let tiebreak = null;
+        for (const [key, value] of TIEBREAKS) {
+            if (leaders.length === 1) break;
+            const best = Math.max(...leaders.map(i => value(summaries[i])));
+            leaders = leaders.filter(i => value(summaries[i]) === best);
+            tiebreak = key;
         }
-        return null;
+        return leaders.length === 1 ? { index: leaders[0], tiebreak } : null;
     }
 
-    // Suurimmat pisteet ensin. Tasapisteillä sama sija.
+    // a ennen b:tä (negatiivinen): pisteet, ja pelin päätyttyä tasapisteissä
+    // viimeisen jaon kerätyt kortit samassa järjestyksessä kuin voittajan ratkaisussa.
+    compareFinal(a, b) {
+        if (a.score !== b.score) return b.score - a.score;
+        if (!this.finalSummaries) return 0;
+        const sa = this.finalSummaries[this.players.indexOf(a)];
+        const sb = this.finalSummaries[this.players.indexOf(b)];
+        for (const [, value] of TIEBREAKS) {
+            if (value(sa) !== value(sb)) return value(sb) - value(sa);
+        }
+        return 0;
+    }
+
+    // Suurimmat pisteet ensin. Tasapisteet ratkaistaan kuten voittaja; täysin
+    // tasan olevat saavat saman sijan.
     ranking() {
-        const sorted = this.players.slice().sort((a, b) => b.score - a.score);
+        const sorted = this.players.slice().sort((a, b) => this.compareFinal(a, b));
         return sorted.map(p => ({
             id: p.id, name: p.name, score: p.score,
-            place: 1 + sorted.filter(o => o.score > p.score).length
+            place: 1 + sorted.filter(o => this.compareFinal(o, p) < 0).length
         }));
     }
 
@@ -412,6 +405,7 @@ class Game {
             roundResult: this.roundResult,
             history: this.history.map(h => ({ round: h.round, points: h.points.slice() })),
             winnerIds: this.winnerIds.slice(),
+            tiebreak: this.tiebreak,
             allowedActions,
             moves: this.moves
         };
