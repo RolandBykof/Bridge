@@ -26,12 +26,14 @@
         return `Pisteet olivat tasan. Voittaja ratkesi viimeisen jaon korteista: ${holder} oli ${TIEBREAK_TEXTS[tiebreak]}.`;
     }
 
-    // Jaon aikana pisteinä näytetään jakoa edeltävät pisteet: kerätyt arvokortit
-    // (ässät, kasinot) ja niiden pisteet näkyvät vasta jaon loppuyhteenvedossa.
+    // Reaaliaikaiset pisteet. Palvelin laskee summan (kasino/game.js, liveScore);
+    // kerätyt arvokortit (ässät, kasinot) näkyvät vasta jaon loppuyhteenvedossa.
+    function currentScore(player) {
+        return Number.isFinite(player.liveScore) ? player.liveScore : player.score;
+    }
+
     function scoreText(player) {
-        const g = ui.state && ui.state.game;
-        const during = g && g.phase === 'play';
-        return during ? `${pistetta(player.score)} ennen jakoa` : pistetta(player.score);
+        return pistetta(currentScore(player));
     }
 
     // Samat näppäimet kuin Accessible Bridgessä ja muissa korttipeleissä.
@@ -1221,13 +1223,12 @@
     function readScores() {
         const g = requireGame();
         if (!g) return;
-        const scores = g.players.map(p => `${p.id === myId() ? 'sinä' : p.name} ${p.score}`).join(', ');
+        const scores = g.players.map(p => `${p.id === myId() ? 'sinä' : p.name} ${currentScore(p)}`).join(', ');
         const parts = [];
         if (g.phase === 'play') {
             parts.push(g.lastHand ? 'Pakka on tyhjä, viimeinen käsi.' : `Pakassa ${korttia(g.deckCount)}.`);
         }
-        const label = g.phase === 'play' ? 'Pisteet ennen tätä jakoa' : 'Pisteet';
-        parts.push(`${label}: ${scores}. Peli ${GAME_END_SCORE} pisteeseen.`);
+        parts.push(`Pisteet: ${scores}. Peli ${GAME_END_SCORE} pisteeseen.`);
         const carry = [];
         if (g.carry.cards) carry.push(`korttivoitto ${g.carry.cards}`);
         if (g.carry.spades) carry.push(`patavoitto ${g.carry.spades}`);

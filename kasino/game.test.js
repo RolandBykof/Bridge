@@ -344,9 +344,12 @@ test('getView ja publicEvent eivät paljasta muiden kortteja', () => {
 test('jaon aikana näkymässä ei ole kerättyjä arvokortteja, jaon jälkeen on', () => {
     const game = new Game(players(2), { rng: seeded(1), dealerIndex: 1 });
     setup(game, { hands: ['C5', 'D8'], table: 'H5' });
+    game.players[0].score = 3;
     game.players[0].pile = cards('D10 S2 HA S5');
-    const during = game.getView('p1').players[0].pile;
-    assert.deepStrictEqual(during, { cards: 4, spades: 2 });
+    const viewed = game.getView('p1').players[0];
+    assert.deepStrictEqual(viewed.pile, { cards: 4, spades: 2 });
+    // Pisteet näkyvät reaaliaikaisesti: 3 + ruutukymppi 2 + patakakkonen 1 + ässä 1.
+    assert.strictEqual(viewed.liveScore, 7);
     game.take('p0', 'clubs-5');
     game.lay('p1', 'diamonds-8');
     assert.strictEqual(game.phase, 'round-over');

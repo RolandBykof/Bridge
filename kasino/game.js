@@ -12,6 +12,7 @@
 const { sortCards, cardName } = require('../public/korttipelit/kortit.js');
 const {
     SUITS, HAND_SIZE, TABLE_START, GAME_END_SCORE, CARD_WIN_POINTS, SPADE_WIN_POINTS, CABIN_POINTS,
+    SURE_CARD_WIN, SURE_SPADE_WIN,
     sortTable, bestCapture, summarizePile, pilePoints, uniqueMax
 } = require('../public/kasino/js/saannot.js');
 
@@ -384,6 +385,18 @@ class Game {
         return { cards: summary.cards, spades: summary.spades };
     }
 
+    // Reaaliaikaiset pisteet jaon aikana: aiemmat pisteet, kerätyt pistekortit, mökit
+    // sekä kortti- ja patavoitto, jos ne ovat jo varmoja. Näkymään lähtee vain summa,
+    // ei sitä, mistä se muodostuu. Jaon päätyttyä pisteet ovat jo player.scoressa.
+    liveScore(player) {
+        if (this.phase !== 'play') return player.score;
+        const summary = summarizePile(player.pile);
+        let points = player.score + pilePoints(summary) + player.cabins * CABIN_POINTS;
+        if (summary.cards >= SURE_CARD_WIN) points += CARD_WIN_POINTS + this.carry.cards;
+        if (summary.spades >= SURE_SPADE_WIN) points += SPADE_WIN_POINTS + this.carry.spades;
+        return points;
+    }
+
     // Pelaajakohtainen näkymä. viewerId = null katsojalle.
     getView(viewerId) {
         const viewerIndex = this.indexOf(viewerId);
@@ -402,7 +415,7 @@ class Game {
             lastHand: this.lastHand,
             players: this.players.map(p => ({
                 id: p.id, name: p.name, cardCount: p.hand.length,
-                pile: this.pileView(p), cabins: p.cabins, score: p.score
+                pile: this.pileView(p), cabins: p.cabins, score: p.score, liveScore: this.liveScore(p)
             })),
             currentId: this.phase === 'play' ? this.players[this.current].id : null,
             dealerId: this.players[this.dealer].id,
