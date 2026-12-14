@@ -77,7 +77,7 @@
         return run + count >= CLEAR_COUNT;
     }
 
-    // Kaikki arvot, jotka käyvät pinoon (Alt+P ja näkyvä vihje).
+    // Kaikki arvot, jotka käyvät pinoon (P ja näkyvä vihje).
     function allowedRanks(topRank) {
         return SORT_ORDER.filter(rank => canPlay(rank, topRank));
     }

@@ -1260,7 +1260,6 @@
     function handleAltKey(e) {
         const actions = {
             KeyG: readHand,
-            KeyP: readTable,
             KeyO: readLastMove,
             KeyX: readScores,
             KeyV: readTurn,
@@ -1287,8 +1286,17 @@
 
     function handlePlainKey(e) {
         const g = game();
-        if (!g || g.hand === null) return;
+        if (!g) return;
         const key = e.key.toLowerCase();
+
+        // P: pöydän kortit. Toimii myös katsojalle.
+        if (key === 'p') {
+            e.preventDefault();
+            ui.pendingSuit = null;
+            readTable();
+            return;
+        }
+        if (g.hand === null) return;
 
         if (key === 'escape') {
             e.preventDefault();

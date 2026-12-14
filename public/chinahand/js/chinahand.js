@@ -1364,7 +1364,7 @@
         respond(`${top} Alakortteja ${g.myBottomCount}.`);
     }
 
-    // Alt+P: pino ja pakka.
+    // P: pino ja pakka.
     function readPile() {
         const g = requireGame();
         if (!g) return;
@@ -1464,7 +1464,6 @@
             KeyG: readHand,
             KeyT: readMyTable,
             KeyB: readMyTable,      // varakomento, jos Alt+T avaa selaimen valikon
-            KeyP: readPile,
             KeyX: readPlayers,
             KeyV: readTurn,
             KeyY: readSummary,
@@ -1479,8 +1478,16 @@
 
     function handlePlainKey(e) {
         const g = game();
-        if (!g || g.hand === null) return;
+        if (!g) return;
         const key = e.key.toLowerCase();
+
+        // P: pöydän tapahtumat (kuten Bridgessä, Hertassa ja Kasinossa). Toimii myös katsojalle.
+        if (key === 'p') {
+            e.preventDefault();
+            readPile();
+            return;
+        }
+        if (g.hand === null) return;
         if (key === 'escape') {
             e.preventDefault();
             clearSelection();
