@@ -11,8 +11,7 @@
         cardId, cardName, rankName, formatCardList, plural, capitalize
     } = window.Kortit;
     const {
-        GAME_END_SCORE, CABIN_POINTS, CARD_WIN_POINTS, SPADE_WIN_POINTS, SURE_CARD_WIN, SURE_SPADE_WIN,
-        pilePoints, bestCapture
+        GAME_END_SCORE, bestCapture
     } = window.Saannot;
 
     // Tasapisteiden ratkaisu (kasino/game.js, TIEBREAKS): "Liisalla oli enemmän patoja".
@@ -27,16 +26,12 @@
         return `Pisteet olivat tasan. Voittaja ratkesi viimeisen jaon korteista: ${holder} oli ${TIEBREAK_TEXTS[tiebreak]}.`;
     }
 
-    // Kokonaispisteet kesken jaon: aiemmat pisteet, kerätyt pistekortit, mökit sekä
-    // kortti- ja patavoitto, jos ne ovat jo varmoja. Jaon päätyttyä pisteet ovat jo
-    // mukana player.scoressa.
-    function liveScore(player) {
+    // Jaon aikana pisteinä näytetään jakoa edeltävät pisteet: kerätyt arvokortit
+    // (ässät, kasinot) ja niiden pisteet näkyvät vasta jaon loppuyhteenvedossa.
+    function scoreText(player) {
         const g = ui.state && ui.state.game;
-        if (!g || g.phase !== 'play' || !player.pile) return player.score;
-        let points = player.score + pilePoints(player.pile) + player.cabins * CABIN_POINTS;
-        if (player.pile.cards >= SURE_CARD_WIN) points += CARD_WIN_POINTS + g.carry.cards;
-        if (player.pile.spades >= SURE_SPADE_WIN) points += SPADE_WIN_POINTS + g.carry.spades;
-        return points;
+        const during = g && g.phase === 'play';
+        return during ? `${pistetta(player.score)} ennen jakoa` : pistetta(player.score);
     }
 
     // Samat näppäimet kuin Accessible Bridgessä ja muissa korttipeleissä.
@@ -319,7 +314,8 @@
         return `Pöydässä ${count}: ${cards.map(c => rankName(c.rank)).join(', ')}.`;
     }
 
-    // "14 korttia, 5 pataa, 2 ässää, patakakkonen, 1 mökki"
+    // "14 korttia, 5 pataa, 2 ässää, patakakkonen, 1 mökki". Jaon aikana palvelin
+    // lähettää vain korttien ja patojen määrät (kasino/game.js, pileView).
     function pileText(player) {
         const pile = player.pile;
         const parts = [korttia(pile.cards), plural(pile.spades, 'pata', 'pataa')];
@@ -872,7 +868,7 @@
             if (player.id === g.dealerId) details.push('jakaja');
             if (g.phase === 'play') details.push(`kädessä ${player.cardCount}`);
             details.push(`kerätty ${pileText(player)}`);
-            details.push(pistetta(liveScore(player)));
+            details.push(scoreText(player));
             if (member && !member.connected) details.push('yhteys katkennut');
             meta.textContent = details.join(' · ');
 
@@ -1225,12 +1221,13 @@
     function readScores() {
         const g = requireGame();
         if (!g) return;
-        const scores = g.players.map(p => `${p.id === myId() ? 'sinä' : p.name} ${liveScore(p)}`).join(', ');
+        const scores = g.players.map(p => `${p.id === myId() ? 'sinä' : p.name} ${p.score}`).join(', ');
         const parts = [];
         if (g.phase === 'play') {
             parts.push(g.lastHand ? 'Pakka on tyhjä, viimeinen käsi.' : `Pakassa ${korttia(g.deckCount)}.`);
         }
-        parts.push(`Pisteet: ${scores}. Peli ${GAME_END_SCORE} pisteeseen.`);
+        const label = g.phase === 'play' ? 'Pisteet ennen tätä jakoa' : 'Pisteet';
+        parts.push(`${label}: ${scores}. Peli ${GAME_END_SCORE} pisteeseen.`);
         const carry = [];
         if (g.carry.cards) carry.push(`korttivoitto ${g.carry.cards}`);
         if (g.carry.spades) carry.push(`patavoitto ${g.carry.spades}`);

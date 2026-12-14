@@ -376,8 +376,15 @@ class Game {
         return event;
     }
 
-    // Pelaajakohtainen näkymä. viewerId = null katsojalle. Kerättyjen korttien
-    // määrät ovat julkisia, koska jokainen otto tehdään näkyvästi.
+    // Kerätyt kortit näkymään. Jaon aikana vain korttien ja patojen määrät; arvokortit
+    // (ässät, patakakkonen, ruutukymppi) näkyvät vasta jaon loppuyhteenvedossa.
+    pileView(player) {
+        const summary = summarizePile(player.pile);
+        if (this.phase !== 'play') return summary;
+        return { cards: summary.cards, spades: summary.spades };
+    }
+
+    // Pelaajakohtainen näkymä. viewerId = null katsojalle.
     getView(viewerId) {
         const viewerIndex = this.indexOf(viewerId);
         const viewer = this.players[viewerIndex] || null;
@@ -395,7 +402,7 @@ class Game {
             lastHand: this.lastHand,
             players: this.players.map(p => ({
                 id: p.id, name: p.name, cardCount: p.hand.length,
-                pile: summarizePile(p.pile), cabins: p.cabins, score: p.score
+                pile: this.pileView(p), cabins: p.cabins, score: p.score
             })),
             currentId: this.phase === 'play' ? this.players[this.current].id : null,
             dealerId: this.players[this.dealer].id,

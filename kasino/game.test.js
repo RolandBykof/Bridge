@@ -341,6 +341,21 @@ test('getView ja publicEvent eivät paljasta muiden kortteja', () => {
     assert.strictEqual(Game.publicEvent(deal, 'x').hand, null);
 });
 
+test('jaon aikana näkymässä ei ole kerättyjä arvokortteja, jaon jälkeen on', () => {
+    const game = new Game(players(2), { rng: seeded(1), dealerIndex: 1 });
+    setup(game, { hands: ['C5', 'D8'], table: 'H5' });
+    game.players[0].pile = cards('D10 S2 HA S5');
+    const during = game.getView('p1').players[0].pile;
+    assert.deepStrictEqual(during, { cards: 4, spades: 2 });
+    game.take('p0', 'clubs-5');
+    game.lay('p1', 'diamonds-8');
+    assert.strictEqual(game.phase, 'round-over');
+    const after = game.getView('p1').players[0].pile;
+    assert.strictEqual(after.bigCasino, true);
+    assert.strictEqual(after.smallCasino, true);
+    assert.strictEqual(after.aces, 1);
+});
+
 test('tallennus: toProgress ja jatkaminen', () => {
     const game = new Game(players(3), { rng: seeded(4), dealerIndex: 1 });
     setup(game, { hands: ['C5', 'D8', 'H9'], table: 'H5' });
