@@ -1323,10 +1323,29 @@
         }
     }
 
+    // Komentokirjain G (ks. näppäinsuunnitelma.htm): G ja näppäin tekee saman kuin
+    // Alt + näppäin, esim. G A = Alt + A. Komentotilan omat ilmoitukset eivät korvaa
+    // viimeisintä ilmoitusta, jotta G I toistaa edelleen pelin ilmoituksen.
+    function respondKeepLast(message) {
+        const last = ui.lastAnnouncement;
+        respond(message);
+        ui.lastAnnouncement = last;
+    }
+
+    const komento = window.Komento
+        ? Komento.create({ lang: 'fi', announce: respondKeepLast, isTyping })
+        : null;
+
+    function runAltCommand(e) {
+        if (ui.voice && ui.voice.handleKey(e)) return;
+        handleAltKey(e);
+    }
+
     document.addEventListener('keydown', (e) => {
         if ($('confirm-dialog').open) return;
         if (isTyping()) return;
         if (e.ctrlKey || e.metaKey) return;   // myös AltGr (Ctrl+Alt) ohitetaan
+        if (komento && komento.handleKey(e, runAltCommand)) return;   // G + näppäin = Alt + näppäin
         if (ui.voice && ui.voice.handleKey(e)) return;   // Alt+M ja Alt+Shift+M: puhe
         if (e.altKey) {
             if (!e.shiftKey) handleAltKey(e);

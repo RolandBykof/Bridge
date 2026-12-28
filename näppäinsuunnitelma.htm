@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Näppäinkomennot ilman Alt-näppäintä – suunnitelma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f8f6;
+  --surface: #ffffff;
+  --ink: #16211b;
+  --muted: #465a4f;
+  --felt: #1d5a3d;
+  --felt-soft: #e3eee7;
+  --suit-red: #a8221a;
+  --rule: #c5d2c9;
+  --code-bg: #eef2ef;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1612; --surface: #16201a; --ink: #e7eee9; --muted: #a9bbb0;
+    --felt: #79c9a0; --felt-soft: #1c2d23; --suit-red: #ff8f85; --rule: #2f4337; --code-bg: #1b2820;
+  }
+  :root:not([data-theme="light"]) header.page { color: #0f1612; }
+}
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Atkinson Hyperlegible", "Segoe UI", Verdana, Arial, sans-serif;
+  font-size: 1.125rem; line-height: 1.6;
+}
+.skip { position: absolute; left: -9999px; top: 0; background: var(--felt); color: var(--bg); padding: .5rem 1rem; }
+.skip:focus { left: 1rem; top: 1rem; }
+header.page { background: var(--felt); color: #fff; padding: 2.5rem 1.25rem 2rem; }
+header.page .inner, main { max-width: 46rem; margin: 0 auto; }
+header.page h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; margin: 0 0 .75rem; }
+header.page p { margin: 0; font-size: 1.15rem; max-width: 38rem; }
+main { padding: 1.5rem 1.25rem 4rem; }
+h2 { font-size: 1.6rem; line-height: 1.25; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 3px solid var(--felt); }
+h3 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+p, li { max-width: 40rem; }
+a { color: var(--felt); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--suit-red); outline-offset: 3px; }
+.verdict { background: var(--surface); border-left: 6px solid var(--suit-red); padding: 1rem 1.25rem; margin: 1.5rem 0; }
+.verdict p { margin: .5rem 0; }
+nav.toc { background: var(--felt-soft); padding: 1rem 1.25rem; margin-top: 1.5rem; }
+nav.toc h2 { border: 0; margin: 0 0 .5rem; padding: 0; font-size: 1.2rem; }
+nav.toc ol { margin: 0; padding-left: 1.4rem; }
+ol.steps > li { margin-bottom: 1rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; min-width: 32rem; width: 100%; background: var(--surface); }
+caption { text-align: left; font-weight: 700; padding: .5rem 0; }
+th, td { border: 1px solid var(--rule); padding: .5rem .75rem; vertical-align: top; text-align: left; }
+thead th { background: var(--felt-soft); }
+code, kbd { font-family: Consolas, "Courier New", monospace; font-size: .95em; background: var(--code-bg); padding: .05em .3em; }
+pre { background: var(--code-bg); padding: 1rem; overflow-x: auto; font-size: .95rem; line-height: 1.45; border-left: 4px solid var(--felt); }
+pre code { background: none; padding: 0; }
+.phase { background: var(--surface); border: 1px solid var(--rule); padding: .25rem 1.25rem 1rem; margin: 1.5rem 0; }
+.phase h3 { margin-top: 1rem; }
+.done-when { color: var(--muted); font-style: italic; }
+footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 3rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#sisalto">Siirry sisältöön</a>
+
+<header class="page">
+  <div class="inner">
+    <h1>Näppäinkomennot ilman Alt-näppäintä</h1>
+    <p>Suunnitelma siitä, miten bridgen ja korttipelien komennot voi antaa pelkillä kirjaimilla ja numeroilla, jotta ne toimivat myös puhelimen tai tabletin ulkoisella näppäimistöllä.</p>
+  </div>
+</header>
+
+<main id="sisalto">
+
+<div class="verdict">
+  <p><strong>Tilanne 28.12.2026:</strong> komentokirjain G on toteutettu kaikkiin kuuteen peliin (vaiheet 1, 2, 3/kohta 1 ja 4). G on aina käytössä Alt-komentojen rinnalla, eikä sille tehty asetusta: G ei mene ristiin minkään nykyisen näppäimen kanssa, ja asetuksen taakse piilotettuna sen löytäisivät huonoiten juuri puhelimen käyttäjät. Toteuttamatta ovat vielä Backspace Escin tilalle pelinäppäimissä, maa + I/O, X-kahdennus ja double dummy -katselun N/B.</p>
+  <p><strong>Ehdotus lyhyesti:</strong> lisätään kaikkiin peleihin <strong>komentokirjain G</strong>. G:n jälkeen painettu kirjain tai numero tekee saman kuin Alt + se näppäin nyt. Esimerkiksi <kbd>G</kbd> <kbd>A</kbd> = Alt + A (omat padat), <kbd>G</kbd> <kbd>V</kbd> = Alt + V (kenen vuoro), <kbd>G</kbd> <kbd>G</kbd> = Alt + G (koko käsi).</p>
+  <p>Alt-komennot jäävät ennalleen, joten nykyisten käyttäjien ei tarvitse opetella mitään uutta. Uusi tapa on lisävaihtoehto.</p>
+  <p>Lisäksi Escape-näppäimelle tulee vaihtoehdoksi Backspace (iPadin näppäimistöissä ei usein ole Esciä), Ctrl + 1–4 korvataan maakirjaimella ja I/O-näppäimellä, ja bridgeen tulee puuttuva kahdennuksen näppäin X.</p>
+</div>
+
+<nav class="toc" aria-labelledby="toc-otsikko">
+  <h2 id="toc-otsikko">Sisältö</h2>
+  <ol>
+    <li><a href="#ongelma">Miksi Alt ei toimi puhelimessa</a></li>
+    <li><a href="#nykytila">Nykyiset komennot peleittäin</a></li>
+    <li><a href="#vapaat">Vapaat kirjaimet</a></li>
+    <li><a href="#ratkaisu">Ratkaisu: komentokirjain G</a></li>
+    <li><a href="#bridge">Bridge: uudet näppäimet</a></li>
+    <li><a href="#korttipelit">Korttipelit: uudet näppäimet</a></li>
+    <li><a href="#muut">Escape, Ctrl ja Shift</a></li>
+    <li><a href="#toteutus">Toteutus vaiheittain</a></li>
+    <li><a href="#testaus">Testaus laitteilla</a></li>
+    <li><a href="#avoimet">Avoimet kysymykset</a></li>
+  </ol>
+</nav>
+
+<h2 id="ongelma">1. Miksi Alt ei toimi puhelimessa</h2>
+<ul>
+  <li><strong>iPhone ja iPad:</strong> Alt on Option-näppäin. Option + kirjain kirjoittaa erikoismerkin (esim. Option + A = å). Koodi tunnistaa näppäimen fyysisestä paikasta (<code>e.code</code>), mutta kaikki Bluetooth-näppäimistöt ja iOS-versiot eivät välitä sitä luotettavasti. VoiceOver käyttää lisäksi Ctrl + Option -yhdistelmiä omiin komentoihinsa.</li>
+  <li><strong>Android:</strong> TalkBack käyttää näppäimistön pikakomennoissa Alt-näppäintä muokkausnäppäimenä (riippuu versiosta ja valitusta näppäinkartasta). Silloin Alt + kirjain ei koskaan päädy selaimelle. Joissain näppäimistöissä Alt puuttuu kokonaan tai on Fn-kerroksen takana.</li>
+  <li><strong>Pienet Bluetooth-näppäimistöt:</strong> Alt, Ctrl ja Esc puuttuvat usein tai ovat hankalassa paikassa. Kirjaimet, numerot, Enter, Backspace ja nuolet löytyvät aina.</li>
+  <li><strong>Kahden näppäimen yhtäaikainen painaminen</strong> on hankalaa yhdellä kädellä, esim. kun puhelinta pidetään toisessa kädessä.</li>
+</ul>
+<p>Pelkät kirjaimet toimivat jo nyt hyvin: kortin pelaaminen (maa + arvo), tarjoaminen (taso + maa) ja P-näppäin eivät tarvitse Altia. Ongelma koskee siis lähinnä <strong>tietokomentoja</strong> (kädet, pisteet, vuoro, tarjoukset) ja joitain harvinaisempia toimintoja.</p>
+
+<h2 id="nykytila">2. Nykyiset komennot peleittäin</h2>
+
+<h3>Bridge (public/index.html)</h3>
+<div class="table-wrap">
+<table>
+  <caption>Bridgen Alt- ja Ctrl-komennot</caption>
+  <thead><tr><th scope="col">Näppäin</th><th scope="col">Toiminto</th><th scope="col">Missä</th></tr></thead>
+  <tbody>
+    <tr><td>Alt + A / S / D / F / G</td><td>Omat padat / herttaa / ruudut / ristit / koko käsi</td><td>Peli</td></tr>
+    <tr><td>Alt + Q / W / E / R / T</td><td>Lepääjän (tai pelinviejän) kortit maittain / koko käsi</td><td>Peli</td></tr>
+    <tr><td>Alt + 1–4, 5</td><td>Vasemman pelaajan maat / koko käsi</td><td>Double dummy, kibitsointi</td></tr>
+    <tr><td>Alt + 7–0, 6</td><td>Oikean pelaajan maat / koko käsi</td><td>Double dummy, kibitsointi</td></tr>
+    <tr><td>Alt + C</td><td>Tikit (pelissä); luo pöytä; chattiin (odotushuone)</td><td>Riippuu näkymästä</td></tr>
+    <tr><td>Alt + B</td><td>Tarjoukset / HCP (minibridge) / harjoituksen tilanne; lobbyssa Takaisin</td><td>Riippuu näkymästä</td></tr>
+    <tr><td>Alt + X</td><td>Pelin tila, sopimus, vaarallisuus</td><td>Peli</td></tr>
+    <tr><td>Alt + V</td><td>Kenen vuoro</td><td>Peli</td></tr>
+    <tr><td>Alt + P</td><td>Pisteet kaikista jaoista / harjoitustulokset</td><td>Peli</td></tr>
+    <tr><td>Alt + H</td><td>Ohje auki/kiinni</td><td>Kaikkialla</td></tr>
+    <tr><td>Alt + I</td><td>Toista viimeisin ilmoitus</td><td>Kaikkialla</td></tr>
+    <tr><td>Alt + M / Alt + Shift + M</td><td>Mikrofoni päälle/pois / kenellä mikki auki</td><td>Pöydässä</td></tr>
+    <tr><td>Alt + N / Alt + Shift + N</td><td>Seuraava / edellinen tikki</td><td>Double dummy (pöydän luoja)</td></tr>
+    <tr><td>Alt + Shift + P</td><td>Näytetty tikki uudelleen (sama kuin pelkkä P)</td><td>Double dummy</td></tr>
+    <tr><td>Alt + J</td><td>Liity pöytään</td><td>Liittymislomake</td></tr>
+    <tr><td>Alt + S / Alt + L</td><td>Aloita peli / poistu pöydästä</td><td>Odotushuone</td></tr>
+    <tr><td>Ctrl + 1–4</td><td>Pelaa maan korkein kortti (pata, hertta, ruutu, risti)</td><td>Pelivaihe</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Jo nyt ilman Altia: <kbd>P</kbd> (pass tai tikin kortit), <kbd>1</kbd>–<kbd>7</kbd> + <kbd>S H D C N</kbd> (tarjous), <kbd>S H D C</kbd> + <kbd>A K Q J T 2–9</kbd> (kortti), <kbd>I</kbd>/<kbd>↑</kbd> ja <kbd>O</kbd>/<kbd>↓</kbd> (johdetun maan korkein/matalin), <kbd>Esc</kbd> (peru maavalinta, sulje ohje tai double dummy).</p>
+<p><strong>Puute:</strong> kahdennukselle ja vastakahdennukselle ei ole näppäintä lainkaan, vain painike.</p>
+
+<h3>Korttipelit</h3>
+<div class="table-wrap">
+<table>
+  <caption>Korttipelien Alt-komennot</caption>
+  <thead><tr><th scope="col">Alt +</th><th scope="col">Hertta</th><th scope="col">Kasino</th><th scope="col">Ristiseiska</th><th scope="col">Maija</th><th scope="col">Chinahand</th></tr></thead>
+  <tbody>
+    <tr><td>A S D F</td><td>Oma maa</td><td>Oma maa</td><td>Oma maa</td><td>Oma maa</td><td>–</td></tr>
+    <tr><td>Q W E R</td><td>Pelatut kortit maittain</td><td>Pöydän maa</td><td>Pöydän maa</td><td>–</td><td>–</td></tr>
+    <tr><td>G</td><td>Koko käsi</td><td>Koko käsi</td><td>Koko käsi</td><td>Koko käsi</td><td>Koko käsi</td></tr>
+    <tr><td>V</td><td>Vuoro</td><td>Vuoro</td><td>Vuoro</td><td>Vuoro</td><td>Vuoro</td></tr>
+    <tr><td>X</td><td>Pisteet</td><td>Pisteet</td><td>Korttimäärät</td><td>Korttimäärä</td><td>Pelaajat</td></tr>
+    <tr><td>C</td><td>Korttien vaihto</td><td>Kasat</td><td>Kysymissuunta</td><td>Suurin hyökkäys</td><td>Pelattavat</td></tr>
+    <tr><td>Y</td><td>Yhteenveto</td><td>Yhteenveto</td><td>Yhteenveto</td><td>Yhteenveto</td><td>Yhteenveto</td></tr>
+    <tr><td>I</td><td>Toista</td><td>Toista</td><td>Toista</td><td>Toista</td><td>Toista</td></tr>
+    <tr><td>O</td><td>Edellinen tikki</td><td>Edellinen siirto</td><td>–</td><td>–</td><td>–</td></tr>
+    <tr><td>P</td><td>Pisteet</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+    <tr><td>T / B</td><td>–</td><td>–</td><td>–</td><td>–</td><td>Oma pöytä</td></tr>
+    <tr><td>M, Shift + M</td><td colspan="5">Mikrofoni / kenellä mikki auki (yhteinen puhe.js)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Kaikissa korttipeleissä on jo yhtenäinen rakenne: <code>handleAltKey(e)</code> ja <code>handlePlainKey(e)</code> sekä yhteinen keydown-kuuntelija, joka ohittaa tekstikentät, Ctrl/Cmd-yhdistelmät ja Shift-yhdistelmät. Se tekee muutoksesta helpon.</p>
+
+<h2 id="vapaat">3. Vapaat kirjaimet</h2>
+<p>Pelkkinä kirjaimina (ilman Altia) on jo käytössä:</p>
+<ul>
+  <li><strong>Bridge:</strong> S H D C (maa), A K Q J T 2–9 (arvo), 1–7 (taso), N (sangen), P, I, O.</li>
+  <li><strong>Hertta:</strong> S H D C, A K Q J T 1–9, P, L, I, O.</li>
+  <li><strong>Kasino:</strong> S H D C, arvot, P, L, O.</li>
+  <li><strong>Ristiseiska ja Maija:</strong> S H D C, arvot, P, L.</li>
+  <li><strong>Chinahand:</strong> arvot (myös 0 ja 1 = kymppi), P, L, N, R.</li>
+</ul>
+<p><strong>Vapaana kaikissa peleissä ja kaikissa vaiheissa: B, E, F, G, M, U, V, W, X, Y, Z.</strong> Näistä yhden voi ottaa komentokirjaimeksi ilman, että mikään nykyinen toiminto muuttuu.</p>
+<p>Kaikkia Alt-komentoja ei voi siirtää suoraan pelkiksi kirjaimiksi: esimerkiksi Alt + A (omat padat) ja pelkkä A (ässä maavalinnan jälkeen) menisivät päällekkäin. Siksi tarvitaan komentokirjain.</p>
+
+<h2 id="ratkaisu">4. Ratkaisu: komentokirjain G</h2>
+<p>Komentokirjain toimii kuin "tarttuva Alt": painetaan ensin <kbd>G</kbd>, sitten toinen näppäin. Kahta näppäintä ei tarvitse painaa yhtä aikaa. Malli on sama kuin nykyisessä kortin valinnassa (maa, sitten arvo), joten se on käyttäjille jo tuttu.</p>
+
+<h3>Miksi juuri G</h3>
+<ul>
+  <li>Vapaana kaikissa kuudessa pelissä kaikissa vaiheissa.</li>
+  <li>Kotirivillä heti F:n vieressä (F:ssä on tuntokohouma), joten sokkona helppo löytää myös vieraalta näppäimistöltä.</li>
+  <li><kbd>G</kbd> <kbd>G</kbd> = koko käsi, eli tavallisin komento on nopein: sama näppäin kahdesti.</li>
+  <li>Omien korttien komennot <kbd>G</kbd> + <kbd>A S D F</kbd> ovat kaikki samalla rivillä.</li>
+</ul>
+<p>Vaihtoehtoja on vertailtu <a href="#avoimet">avoimissa kysymyksissä</a>.</p>
+
+<h3>Säännöt</h3>
+<ol class="steps">
+  <li><strong>Sääntö on yksi:</strong> G + kirjain/numero = Alt + sama kirjain/numero. Kaikki nykyiset Alt-komennot toimivat näin kaikissa peleissä, myös ohjeessa, lobbyssa ja odotushuoneessa (kun kohdistus ei ole tekstikentässä).</li>
+  <li><strong>Palaute:</strong> G:n painalluksesta ruudunlukija sanoo lyhyesti "Command" (englanninkieliset pelit) tai "Komento" (suomenkieliset). Näin käyttäjä tietää, että seuraava näppäin on komento.</li>
+  <li><strong>Ei aikarajaa:</strong> komentotila odottaa, kunnes painetaan seuraava näppäin (aikaraja olisi hankala ruudunlukijan kanssa, ks. WCAG 2.2.1).</li>
+  <li><strong>Peruminen:</strong> Backspace tai Esc peruu komentotilan ("Cancelled" / "Peruttu").</li>
+  <li><strong>Tuntematon näppäin:</strong> sanoo "No command for X" / "Ei komentoa X" ja peruu komentotilan. Näppäin ei valu tavalliseksi pelinäppäimeksi, jotta vahingossa ei pelata korttia.</li>
+  <li><strong>Kesken olevat valinnat säilyvät:</strong> jos käyttäjä on painanut tarjoustason 3 tai maan S ja tarkistaa välissä kätensä <kbd>G</kbd> <kbd>A</kbd>, valinta jatkuu sen jälkeen. Tietokomennot eivät muuta pelitilaa.</li>
+  <li><strong>Tekstikentissä</strong> (chatti, nimi, pöytäkoodi) G kirjoittaa G:n kuten ennenkin. Lomakkeissa Alt-komennot ja Enter toimivat edelleen; vaihtoehtoisesti Tab vie painikkeisiin.</li>
+</ol>
+
+<h2 id="bridge">5. Bridge: uudet näppäimet</h2>
+<div class="table-wrap">
+<table>
+  <caption>Bridge: nykyinen ja uusi näppäin</caption>
+  <thead><tr><th scope="col">Toiminto</th><th scope="col">Nyt</th><th scope="col">Uusi (ilman Altia)</th></tr></thead>
+  <tbody>
+    <tr><td>Omat padat / herttaa / ruudut / ristit</td><td>Alt + A / S / D / F</td><td>G A / G S / G D / G F</td></tr>
+    <tr><td>Oma koko käsi</td><td>Alt + G</td><td>G G</td></tr>
+    <tr><td>Lepääjän maat / koko käsi</td><td>Alt + Q W E R / T</td><td>G Q, G W, G E, G R / G T</td></tr>
+    <tr><td>Vasen pelaaja (DD, kibitsointi)</td><td>Alt + 1–4, 5</td><td>G 1–G 4, G 5</td></tr>
+    <tr><td>Oikea pelaaja (DD, kibitsointi)</td><td>Alt + 7–0, 6</td><td>G 7–G 0, G 6</td></tr>
+    <tr><td>Tikit</td><td>Alt + C</td><td>G C</td></tr>
+    <tr><td>Tarjoukset / HCP / harjoitus</td><td>Alt + B</td><td>G B</td></tr>
+    <tr><td>Pelin tila</td><td>Alt + X</td><td>G X</td></tr>
+    <tr><td>Kenen vuoro</td><td>Alt + V</td><td>G V</td></tr>
+    <tr><td>Pisteet kaikista jaoista</td><td>Alt + P</td><td>G P</td></tr>
+    <tr><td>Ohje</td><td>Alt + H</td><td>G H</td></tr>
+    <tr><td>Toista viimeisin</td><td>Alt + I</td><td>G I</td></tr>
+    <tr><td>Mikrofoni päälle/pois</td><td>Alt + M</td><td>G M</td></tr>
+    <tr><td>Kenellä mikrofoni auki</td><td>Alt + Shift + M</td><td>G U ("unmuted")</td></tr>
+    <tr><td>Double dummy: seuraava tikki</td><td>Alt + N</td><td>N tai G N</td></tr>
+    <tr><td>Double dummy: edellinen tikki</td><td>Alt + Shift + N</td><td>B (vain katselussa)</td></tr>
+    <tr><td>Double dummy: sulje</td><td>Esc</td><td>Esc tai Backspace</td></tr>
+    <tr><td>Maan korkein kortti</td><td>Ctrl + 1–4</td><td>Maa + I (esim. S I = korkein pata)</td></tr>
+    <tr><td>Maan matalin kortti</td><td>– (vain johdettu maa: O)</td><td>Maa + O (esim. H O = matalin hertta)</td></tr>
+    <tr><td>Kahdennus / vastakahdennus</td><td>– (vain painike)</td><td>X omalla tarjousvuorolla</td></tr>
+    <tr><td>Peru maavalinta</td><td>Esc</td><td>Esc tai Backspace</td></tr>
+    <tr><td>Odotushuone: aloita / poistu / chattiin</td><td>Alt + S / L / C</td><td>G S / G L / G C</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Huomioita bridgestä</h3>
+<ul>
+  <li><strong>X = kahdennus:</strong> kahdennus ja vastakahdennus eivät voi olla sallittuja yhtä aikaa (sama sääntö kuin <code>getPossibleBids</code>), joten yksi näppäin riittää: X tekee sen, joka on sallittu. Jos kumpikaan ei ole sallittu, sanotaan "Double is not possible now." Tarjousvaiheen ulkopuolella pelkkä X ei tee mitään (G X lukee pelin tilan kuten ennenkin). Tämä on lisäys, ei pelkkä Altin korvaus – voidaan jättää myöhemmäksi.</li>
+  <li><strong>Maa + I/O:</strong> maavalinnan jälkeen arvoksi kelpaavat nyt A K Q J T 2–9. I ja O eivät ole arvoja, joten ne voi lisätä ilman ristiriitaa. Ctrl + 1–4 jää toimimaan.</li>
+  <li><strong>Double dummy -katselu:</strong> katselun aikana pelivaihe ei ole tarjous, joten pelkät N ja B ovat vapaita. Edellisen tikin Alt + Shift + N ei sovi G-malliin (Shift), siksi oma kirjain.</li>
+  <li><strong>Kibitsoija:</strong> <code>handleKibitzerKey</code> käsittelee nyt Alt + numerot ja kirjaimet. G-komento pitää käsitellä ennen sitä, jotta G 1 jne. toimivat kibitsoijalla.</li>
+  <li><strong>playsolo.html</strong> (vanha GIB-yksinpeli) jätetään tämän suunnitelman ulkopuolelle.</li>
+</ul>
+
+<h2 id="korttipelit">6. Korttipelit: uudet näppäimet</h2>
+<p>Kaikissa korttipeleissä sääntö on sama: <strong>G + kirjain = Alt + kirjain.</strong> Esimerkiksi:</p>
+<div class="table-wrap">
+<table>
+  <caption>Korttipelien uudet komennot</caption>
+  <thead><tr><th scope="col">Uusi</th><th scope="col">Toiminto (kuten Alt + sama kirjain)</th></tr></thead>
+  <tbody>
+    <tr><td>G A / G S / G D / G F</td><td>Oman käden maa (Hertta, Kasino, Ristiseiska, Maija)</td></tr>
+    <tr><td>G Q / G W / G E / G R</td><td>Pöydän tai pelattujen korttien maa (Hertta, Kasino, Ristiseiska)</td></tr>
+    <tr><td>G G</td><td>Koko käsi</td></tr>
+    <tr><td>G V</td><td>Kenen vuoro</td></tr>
+    <tr><td>G X</td><td>Pisteet tai korttimäärät (pelikohtaisesti)</td></tr>
+    <tr><td>G C</td><td>Pelikohtainen tieto (vaihto, kasat, kysymissuunta, suurin hyökkäys, pelattavat)</td></tr>
+    <tr><td>G Y</td><td>Yhteenveto</td></tr>
+    <tr><td>G O</td><td>Edellinen tikki / siirto (Hertta, Kasino)</td></tr>
+    <tr><td>G T tai G B</td><td>Oma pöytä (Chinahand)</td></tr>
+    <tr><td>G I</td><td>Toista viimeisin</td></tr>
+    <tr><td>G M / G U</td><td>Mikrofoni / kenellä mikrofoni auki</td></tr>
+    <tr><td>Backspace</td><td>Sama kuin Esc: tyhjennä valinta</td></tr>
+  </tbody>
+</table>
+</div>
+<p>Chinahandissa tulee varmistaa, että G ei ole <code>RANK_KEYS</code>-taulussa (ei ole) ja että Enter/välilyönti-poikkeus säilyy. Maijassa sama maakirjain kahdesti (S S) valitsee koko maan; G G ei mene sen kanssa ristiin, koska G ei ole maa.</p>
+
+<h2 id="muut">7. Escape, Ctrl ja Shift</h2>
+<ul>
+  <li><strong>Escape:</strong> iPadin Magic Keyboardissa ja monessa Bluetooth-näppäimistössä ei ole Esc-näppäintä (iPadissa Cmd + piste). Backspace löytyy kaikista. Ehdotus: Backspace toimii kaikkialla Escin tavoin, paitsi tekstikentissä. Esc jää toimimaan.</li>
+  <li><strong>Ctrl:</strong> ainoa Ctrl-komento on bridgen Ctrl + 1–4, joka korvataan maa + I -yhdistelmällä.</li>
+  <li><strong>Shift:</strong> Shift-yhdistelmät (Alt + Shift + M, N, P) saavat omat kirjaimensa: G U, B (katselussa) ja P (on jo).</li>
+  <li><strong>Nuolinäppäimet:</strong> ↑/↓ jäävät, mutta I/O tekevät jo saman, joten nuolia ei tarvita.</li>
+</ul>
+
+<h2 id="toteutus">8. Toteutus vaiheittain</h2>
+
+<div class="phase">
+<h3>Vaihe 1: Yhteinen komentotila (public/korttipelit/komento.js)</h3>
+<p>Pieni yhteinen moduuli kuten <code>puhe.js</code>. Se pitää kirjaa siitä, onko G painettu, ja muuttaa seuraavan näppäimen "virtuaaliseksi Alt-painallukseksi". Nykyiset Alt-käsittelijät käyttävät <code>e.code</code>-arvoa (<code>KeyA</code>, <code>Digit1</code>), joten moduuli rakentaa painetusta merkistä vastaavan koodin ja kutsuu olemassa olevaa käsittelijää:</p>
+<pre><code>// Luonnos – ei vielä koodissa
+const komento = Komento.create({ lang: 'fi', announce: respond });
+
+document.addEventListener('keydown', (e) =&gt; {
+    if (isTyping()) return;
+    const virtual = komento.handleKey(e);   // G, peruminen, tuntematon näppäin
+    if (virtual === true) return;           // G otettiin vastaan
+    if (virtual) {                          // { code: 'KeyA', altKey: true, ... }
+        if (ui.voice &amp;&amp; ui.voice.handleKey(virtual)) return;
+        handleAltKey(virtual);
+        return;
+    }
+    ...nykyinen käsittely...
+});</code></pre>
+<ul>
+  <li>Kirjain luetaan <code>e.key</code>-arvosta (ei <code>e.code</code>), koska tavallisetkin kirjaimet luetaan jo niin ja se toimii myös näppäimistöillä, jotka eivät välitä fyysistä koodia.</li>
+  <li>Virtuaalitapahtumalla on <code>preventDefault()</code>, joka ohjautuu alkuperäiseen tapahtumaan.</li>
+  <li>Erityistapaus <code>u</code> → <code>{ code: 'KeyM', shiftKey: true }</code>, jotta puhe.js:n nykyinen Alt + Shift + M -käsittely toimii sellaisenaan.</li>
+  <li>Jos <code>handleAltKey</code> ei käsitellyt näppäintä (<code>preventDefault</code> ei kutsuttu), moduuli sanoo "Ei komentoa".</li>
+</ul>
+<p class="done-when">Valmis, kun yksikkötestit (komento.test.js) kattavat: G + kirjain, G + numero, G G, Backspace/Esc peruu, tuntematon näppäin, tekstikenttä ohitetaan.</p>
+</div>
+
+<div class="phase">
+<h3>Vaihe 2: Korttipelit</h3>
+<p>Hertta, Kasino, Ristiseiska, Maija ja Chinahand: komento.js mukaan index.html-tiedostoon, kuuntelijaan yllä oleva lisäys ja Backspace Escin rinnalle <code>handlePlainKey</code>-funktioon. Muutos on kaikissa viidessä lähes sama.</p>
+<p class="done-when">Valmis, kun jokainen nykyinen Alt-komento toimii myös G-muodossa ja pelien omat testit menevät läpi.</p>
+</div>
+
+<div class="phase">
+<h3>Vaihe 3: Bridge</h3>
+<ol>
+  <li>G-komento kuuntelijan alkuun ennen double dummy- ja kibitsoijakäsittelyä. Koska bridgen Alt-käsittely on suoraan kuuntelijassa (<code>isAltLetter</code>), virtuaalitapahtuma ajetaan saman kuuntelijan läpi uudelleen (esim. kuuntelijan sisältö erotetaan funktioksi <code>handleKeydown(e)</code>).</li>
+  <li>Maa + I/O pelivaiheessa (korkein/matalin maasta).</li>
+  <li>X = kahdennus/vastakahdennus omalla tarjousvuorolla.</li>
+  <li>Double dummy: pelkät N ja B.</li>
+  <li>Backspace Escin rinnalle (ohje, maavalinta, double dummy).</li>
+</ol>
+<p class="done-when">Valmis, kun bridgen kaikki Alt-komennot toimivat G-muodossa sekä pelaajana, kibitsoijana että double dummy -katselussa.</p>
+</div>
+
+<div class="phase">
+<h3>Vaihe 4: Ohjeet</h3>
+<ul>
+  <li>Bridgen ohjeikkuna (<code>allShortcuts</code> index.html:ssä) ja <code>userguide.html</code>: alkuun lyhyt kappale "Without Alt: press G, then the key", ja jokaiseen Alt-riviin G-vaihtoehto (esim. "Alt + A or G, A").</li>
+  <li>Korttipelien <code>ohje.html</code>-sivut ja pelinäkymän ohjeet vastaavasti suomeksi.</li>
+  <li>Maininta ruudunlukijoista: iPhonessa VoiceOverin pikanavigointi (Quick Nav) pitää olla pois päältä, jotta kirjaimet päätyvät peliin. Pikanavigoinnin saa päälle ja pois painamalla vasenta ja oikeaa nuolta yhtä aikaa.</li>
+</ul>
+</div>
+
+<h2 id="testaus">9. Testaus laitteilla</h2>
+<div class="table-wrap">
+<table>
+  <caption>Testattavat yhdistelmät</caption>
+  <thead><tr><th scope="col">Laite</th><th scope="col">Ruudunlukija</th><th scope="col">Erityisesti tarkistettava</th></tr></thead>
+  <tbody>
+    <tr><td>iPhone + Bluetooth-näppäimistö</td><td>VoiceOver</td><td>Quick Nav pois: menevätkö G ja kirjaimet sivulle? Toimiiko Backspace?</td></tr>
+    <tr><td>iPad + Magic Keyboard</td><td>VoiceOver</td><td>Ei Esc-näppäintä: Backspace korvaa. Numerorivi G 1–G 0.</td></tr>
+    <tr><td>Android + Bluetooth-näppäimistö</td><td>TalkBack</td><td>Tuleeko <code>e.key</code> oikein (ei "Unidentified")? Sieppaako TalkBack kirjaimia?</td></tr>
+    <tr><td>Windows</td><td>NVDA, JAWS</td><td>Alt-komennot toimivat edelleen; G ei riko selaustilaa enempää kuin nykyiset kirjainkomennot.</td></tr>
+    <tr><td>Mac</td><td>VoiceOver</td><td>Option-komennot ja G-komennot rinnakkain.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="avoimet">10. Avoimet kysymykset</h2>
+<ol class="steps">
+  <li><strong>Komentokirjain: G vai jokin muu?</strong> Suositus G (kotirivi, G G = koko käsi). Vaihtoehdot: <kbd>Z</kbd> (näppäimistön kulmassa, helppo löytää, mutta saksalaisessa asettelussa Y:n paikalla) tai piste <kbd>.</kbd> (ei kirjain, ranskalaisessa asettelussa vaatii Shiftin).</li>
+  <li><strong>Sanotaanko G:n jälkeen "Komento"?</strong> Suositus kyllä, koska muuten käyttäjä ei tiedä, otettiinko G vastaan. Jos se tuntuu puheliaalta, voidaan korvata lyhyellä äänellä.</li>
+  <li><strong>X-kahdennus bridgeen nyt vai myöhemmin?</strong> Se ei liity Altiin, mutta puuttuu näppäimistöltä kokonaan, ja on luonteva lisätä samalla.</li>
+  <li><strong>Pidetäänkö kaikki Alt-komennot?</strong> Suositus kyllä, ainakin toistaiseksi. Ne eivät ole uusien komentojen tiellä.</li>
+</ol>
+
+</main>
+
+<footer>
+  <p>Laadittu 28.12.2026. Perustuu tiedostoihin public/index.html, public/korttipelit/puhe.js sekä public/hertta, kasino, ristiseiska, maija ja chinahand -kansioiden js-tiedostoihin.</p>
+</footer>
+</body>
+</html>

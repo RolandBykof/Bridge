@@ -362,6 +362,7 @@
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="korttipelit/puhe.js"></script>
+    <script src="korttipelit/komento.js"></script>
     <script src="js/dd-review.js"></script>
     <script>
         // GLOBAL STATE
@@ -3060,6 +3061,10 @@ function formatContract(contract, asHtml = false) {
             const allShortcuts = [
                 { key: '', desc: '--- Global Commands (Available Everywhere) ---' },
                 { key: '', desc: 'On a Mac, use the Option key instead of Alt.' },
+                { key: '', desc: 'Without Alt (for example on a phone or tablet keyboard): press G, then the key. G, A is the same as Alt + A, G, 1 the same as Alt + 1, and G, G reads your entire hand. Not in text fields.' },
+                { key: 'G, then a key', desc: 'Same as Alt + that key' },
+                { key: 'G, U', desc: 'Same as Alt + Shift + M: tell who has the microphone on' },
+                { key: 'G, Backspace', desc: 'Cancel G (Escape works too)' },
                 { key: 'Alt + H', desc: 'Toggle this help dialog' },
                 { key: 'Alt + I', desc: 'Repeat last screen reader announcement' },
                 { key: 'Alt + B', desc: 'Back/Cancel (context-dependent)' },
@@ -3754,9 +3759,40 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
             return e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'Key' + letter.toUpperCase();
         }
 
+        // Komentokirjain G (ks. näppäinsuunnitelma.htm, public/korttipelit/komento.js):
+        // G ja näppäin tekee saman kuin Alt + näppäin, esim. G A = Alt + A. Toimii
+        // puhelimen ulkoisella näppäimistöllä, jolta Alt puuttuu tai jota
+        // ruudunlukija käyttää itse. Alt-komennot toimivat edelleen.
+        function isTypingInField() {
+            const el = document.activeElement;
+            if (!el) return false;
+            if (el.isContentEditable || el.tagName === 'TEXTAREA') return true;
+            return el.tagName === 'INPUT' && !['checkbox', 'radio', 'button', 'submit'].includes(el.type);
+        }
+
+        // Komentotilan omat ilmoitukset eivät korvaa viimeisintä ilmoitusta,
+        // jotta G I (Alt + I) toistaa edelleen pelin ilmoituksen.
+        function announceUrgentKeepLast(message) {
+            const last = uiState.lastAnnouncement;
+            announceUrgent(message);
+            uiState.lastAnnouncement = last;
+        }
+
+        const komento = window.Komento
+            ? Komento.create({ lang: 'en', announce: announceUrgentKeepLast, isTyping: isTypingInField })
+            : null;
+
         // KEYBOARD SHORTCUTS
         function setupKeyboardListeners() {
             document.addEventListener('keydown', (e) => {
+                if (komento && komento.handleKey(e, handleShortcutKey)) return;
+                handleShortcutKey(e);
+            });
+        }
+
+        // Kaikki pikanäppäimet. Kutsutaan myös G-komennon virtuaalisella
+        // Alt-painalluksella ({ code: 'KeyA', altKey: true, ... }).
+        function handleShortcutKey(e) {
                 if (e.key === 'Escape' && uiState.showHelp) {
                     e.preventDefault();
                     closeHelp();
@@ -4095,7 +4131,6 @@ if (isAltLetter(e, 'b')) {
                         document.getElementById('waiting-chat-input').focus();
                     }
                 }
-            });
         }
 
         // SOCKET EVENT HANDLERS

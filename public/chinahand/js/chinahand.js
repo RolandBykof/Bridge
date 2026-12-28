@@ -1137,7 +1137,8 @@
         respond(`${S.rankWord(rank, cards.length)}. Paina ${keyOf(rank)} uudelleen lyödäksesi kaikki tai L lyödäksesi yhden.`);
     }
 
-    // Hiiri ja kosketus: napsautus valitsee arvon, saman arvon toinen napsautus lyö kaikki.
+    // Hiiri ja kosketus kuten arvonäppäin: ainoa sen arvon kortti lyödään heti,
+    // useampi valitaan ja saman arvon toinen napsautus lyö kaikki.
     function onPlayClick(rank) {
         const g = game();
         const blocked = playBlockedText(g);
@@ -1147,15 +1148,13 @@
         }
         const cards = cardsOfRank(rank);
         if (cards.length === 0) return;
-        if (ui.selectedRank === rank) {
+        if (cards.length === 1 || ui.selectedRank === rank) {
             playCards(cards);
             return;
         }
         ui.selectedRank = rank;
         refresh();
-        respond(cards.length === 1
-            ? `Valittu ${S.rankWord(rank)}. Napsauta uudelleen tai paina Lyö 1 lyödäksesi sen.`
-            : `Valittu ${S.rankWord(rank, cards.length)}. Napsauta uudelleen lyödäksesi kaikki tai paina Lyö 1.`);
+        respond(`Valittu ${S.rankWord(rank, cards.length)}. Napsauta uudelleen lyödäksesi kaikki tai paina Lyö 1.`);
     }
 
     function onSetupRank(rank) {
@@ -1514,10 +1513,29 @@
         }
     }
 
+    // Komentokirjain G (ks. näppäinsuunnitelma.htm): G ja näppäin tekee saman kuin
+    // Alt + näppäin, esim. G A = Alt + A. Komentotilan omat ilmoitukset eivät korvaa
+    // viimeisintä ilmoitusta, jotta G I toistaa edelleen pelin ilmoituksen.
+    function respondKeepLast(message) {
+        const last = ui.lastAnnouncement;
+        respond(message);
+        ui.lastAnnouncement = last;
+    }
+
+    const komento = window.Komento
+        ? Komento.create({ lang: 'fi', announce: respondKeepLast, isTyping })
+        : null;
+
+    function runAltCommand(e) {
+        if (ui.voice && ui.voice.handleKey(e)) return;
+        handleAltKey(e);
+    }
+
     document.addEventListener('keydown', (e) => {
         if ($('confirm-dialog').open) return;
         if (isTyping()) return;
         if (e.ctrlKey || e.metaKey) return;   // myös AltGr (Ctrl+Alt) ohitetaan
+        if (komento && komento.handleKey(e, runAltCommand)) return;   // G + näppäin = Alt + näppäin
         if (ui.voice && ui.voice.handleKey(e)) return;   // Alt+M ja Alt+Shift+M: puhe
         if (e.altKey) {
             if (!e.shiftKey) handleAltKey(e);
