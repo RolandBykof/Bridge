@@ -1,7 +1,7 @@
 # Bridgen testityökalu
 
 Pelaa jakoja automaattisesti 0–3 robotilla ja tarkistaa jokaisen jaon.
-Suunnitelma: `testityökalusuunnitelma.html` projektin juuressa.
+Suunnitelma: `suunnitelmat/testityökalusuunnitelma.html`.
 
 ## Komentorivi
 

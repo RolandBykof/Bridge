@@ -9,7 +9,7 @@ const { Tables, TableError } = require('../korttipelit/poydat.js');
 const { attachTableVoice, leaveTableVoiceOf } = require('../korttipelit/puhe.js');
 const robotti = require('./robotti.js');
 
-const ROBOT_BASE_DELAY_MS = { slow: 4500, normal: 2500, fast: 1200 };
+const ROBOT_BASE_DELAY_MS = 1200;   // robotin odotus ennen siirtoa; lisäksi lukuaika
 const ROBOTS_ONLY_DELAY_MS = 1000;
 const ROBOT_SETUP_DELAY_MS = 300;
 const MAINTENANCE_INTERVAL_MS = 60 * 1000;
@@ -54,7 +54,6 @@ function attach(io, options = {}) {
             table: {
                 code: table.code,
                 creatorName: creator ? creator.name : null,
-                robotSpeed: table.robotSpeed,
                 minPlayers: MIN_PLAYERS,
                 maxPlayers: MAX_PLAYERS,
                 seatedCount: table.seated().length
@@ -129,7 +128,7 @@ function attach(io, options = {}) {
         } else {
             const humansStillPlaying = game.players.some(p => !p.out && table.member(p.id)?.type === 'human');
             delay = humansStillPlaying
-                ? ROBOT_BASE_DELAY_MS[table.robotSpeed] + estimateReadingMs(lastEvents)
+                ? ROBOT_BASE_DELAY_MS + estimateReadingMs(lastEvents)
                 : ROBOTS_ONLY_DELAY_MS;
         }
         const epoch = table.gameEpoch;
@@ -321,11 +320,6 @@ function attach(io, options = {}) {
                 type: 'robot-removed', byName: member.name, name: robot.name, playerId: robot.id,
                 seated: table.seated().length, max: MAX_PLAYERS
             }];
-        }));
-
-        socket.on('set-robot-speed', creatorAction((table, member, data) => {
-            table.setRobotSpeed(member, data.speed);
-            return [{ type: 'speed-changed', speed: table.robotSpeed, byName: member.name }];
         }));
 
         socket.on('leave-table', () => {

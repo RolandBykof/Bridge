@@ -62,7 +62,6 @@
         }
     };
 
-    const ROBOT_SPEED_NAMES = { slow: 'slow', normal: 'normal', fast: 'fast' };
 
     const ui = {
         state: null,
@@ -300,8 +299,6 @@
                 return `${isMe(null, e.byName) ? 'You' : e.byName} added ${e.name} to the table. Players ${e.seated}/${e.max}.`;
             case 'robot-removed':
                 return `${isMe(null, e.byName) ? 'You' : e.byName} removed ${e.name}. Players ${e.seated}/${e.max}.`;
-            case 'speed-changed':
-                return `Robot speed: ${ROBOT_SPEED_NAMES[e.speed]}.`;
             case 'creator-changed':
                 return isMe(e.playerId, e.name)
                     ? 'You are now the table creator. You can add robots and start the game.'
@@ -651,7 +648,6 @@
         $('add-robot-button').setAttribute('aria-disabled', full ? 'true' : 'false');
         $('add-robot-button').textContent = full ? `Add robot (table full, ${t.maxPlayers}/${t.maxPlayers})` : 'Add robot';
         $('start-button').setAttribute('aria-disabled', t.seatedCount < t.minPlayers ? 'true' : 'false');
-        $('robot-speed').value = t.robotSpeed;
 
         if (isCreator) {
             const missing = t.minPlayers - t.seatedCount;
@@ -1321,7 +1317,7 @@
             performAction();
             return;
         }
-        // Valikossa (robottien nopeus) nuolet jäävät valikolle.
+        // Valikossa nuolet jäävät valikolle.
         const inSelect = document.activeElement && document.activeElement.tagName === 'SELECT';
         if (key === 'i' || (key === 'arrowup' && !inSelect)) {
             e.preventDefault();
@@ -1590,7 +1586,6 @@
     });
 
     $('add-robot-button').addEventListener('click', () => socket.emit('add-robot'));
-    $('robot-speed').addEventListener('change', (e) => socket.emit('set-robot-speed', { speed: e.target.value }));
     $('start-button').addEventListener('click', () => socket.emit('start-game'));
     $('next-round-button').addEventListener('click', () => socket.emit('next-round'));
     $('new-game-button').addEventListener('click', () => socket.emit('start-game'));

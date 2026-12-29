@@ -447,7 +447,8 @@
             tricksDone: 0,
             plays: 0,
             known: {},
-            ownBids: 0
+            ownBids: 0,
+            claim: null     // avoin vaatimus (claim), ks. suunnitelmat/claim.html
         };
     }
 
@@ -629,6 +630,17 @@
                 break;
             case 'gameOver':
                 st.phase = 'end';
+                st.claim = null;
+                break;
+            case 'claimMade':
+                st.claim = data.claim ? { ...data.claim, responses: { ...data.claim.responses } } : null;
+                break;
+            case 'claimResponse':
+                if (st.claim && st.claim.id === data.claimId) st.claim.responses[data.position] = !!data.accept;
+                break;
+            case 'claimRejected':
+            case 'claimWithdrawn':
+                st.claim = null;
                 break;
             case 'miniRedeal':
                 st.phase = 'redeal';
@@ -771,6 +783,15 @@
             const controller = types[st.declarer] === 'robot' && types[st.dummy] === 'human' ? st.dummy : st.declarer;
             if (controller === c.seat) return { kind: 'mini', key: 'mini' };
         }
+        // Robottipelinviejän vaatimus: simuloitu puolustaja hyväksyy, koska
+        // robotti vaatii vain, kun tulos ei voi enää muuttua. Vaatimuksen
+        // aikana kukaan ei pelaa.
+        if (st.phase === 'play' && st.claim) {
+            if (st.claim.responses && st.claim.responses[c.seat] === null) {
+                return { kind: 'claim', claimId: st.claim.id, key: `c${st.claim.id}` };
+            }
+            return null;
+        }
         if (st.phase === 'play' && st.trickLen < 4 && st.tricksDone < 12 && st.currentPlayer &&
             controllerOf(tr, st, st.currentPlayer) === c.seat) {
             return { kind: 'play', hand: st.currentPlayer, key: `p${st.plays}` };
@@ -814,6 +835,12 @@
                 return;
             }
             setTimeout(() => scheduleAct(tr, c), 50);
+            return;
+        }
+
+        if (action.kind === 'claim') {
+            c.lastActedKey = actKey;
+            send(tr, c, deal, 'respondClaim', { tableCode: tr.code, claimId: action.claimId, accept: true }, `vaatimus ${action.claimId} hyväksytty`);
             return;
         }
 

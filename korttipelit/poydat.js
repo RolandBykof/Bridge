@@ -21,7 +21,6 @@ const MAX_NAME_LENGTH = 20;
 const CREATOR_RECONNECT_MS = 5 * 60 * 1000;    // Bridgen RECONNECT_TIMEOUT
 const EMPTY_TABLE_MS = 5 * 60 * 1000;
 const MAX_IDLE_MS = 60 * 60 * 1000;            // Bridgen MAX_IDLE_TIME
-const ROBOT_SPEEDS = ['slow', 'normal', 'fast'];
 
 // Virhe, jonka viesti näytetään käyttäjälle sellaisenaan.
 class TableError extends Error {}
@@ -34,7 +33,7 @@ const TEXTS = {
         creatorOnly: action => `Vain pöydän luoja voi ${action}.`,
         actions: {
             addRobot: 'lisätä robotteja', removeRobot: 'poistaa robotteja',
-            setSpeed: 'muuttaa robottien nopeutta', start: 'aloittaa pelin',
+            start: 'aloittaa pelin',
             abort: 'keskeyttää pelin', toLobby: 'palata odotushuoneeseen',
             setSave: 'muuttaa pöydän tallennusta', resume: 'jatkaa tallennettua peliä',
             nextRound: 'aloittaa seuraavan jaon'
@@ -44,7 +43,6 @@ const TEXTS = {
         robotName: n => `Robotti ${n}`,
         removeRobotRunning: 'Robotin voi poistaa vain, kun peli ei ole käynnissä.',
         robotNotFound: 'Robottia ei löydy.',
-        unknownSpeed: 'Tuntematon nopeus.',
         alreadyRunning: 'Peli on jo käynnissä.',
         tooFewPlayers: min => `Peliin tarvitaan vähintään ${min} pelaajaa. Voit lisätä robotin.`,
         needHuman: 'Pelissä on oltava vähintään yksi ihminen.',
@@ -61,7 +59,7 @@ const TEXTS = {
         creatorOnly: action => `Only the table creator can ${action}.`,
         actions: {
             addRobot: 'add robots', removeRobot: 'remove robots',
-            setSpeed: 'change the robot speed', start: 'start the game',
+            start: 'start the game',
             abort: 'abort the game', toLobby: 'return to the lobby',
             setSave: 'change the save setting', resume: 'continue the saved game',
             nextRound: 'start the next round'
@@ -71,7 +69,6 @@ const TEXTS = {
         robotName: n => `Robot ${n}`,
         removeRobotRunning: 'Robots can only be removed when no game is running.',
         robotNotFound: 'Robot not found.',
-        unknownSpeed: 'Unknown speed.',
         alreadyRunning: 'A game is already running.',
         tooFewPlayers: min => `The game needs ${min} players. You can add a robot.`,
         needHuman: 'At least one human must play.',
@@ -105,7 +102,6 @@ class Table {
         this.game = null;
         this.gameEpoch = 0;
         this.lastDealerSeat = null;
-        this.robotSpeed = 'normal';
         this.lastActivity = now();
         this.noHumansSince = null;
         this.saveEnabled = false;
@@ -234,12 +230,6 @@ class Table {
         this.members = this.members.filter(m => m !== robot);
         this.touch();
         return robot;
-    }
-
-    setRobotSpeed(byMember, speed) {
-        this.requireCreator(byMember, 'setSpeed');
-        if (!ROBOT_SPEEDS.includes(speed)) throw new TableError(this.texts.unknownSpeed);
-        this.robotSpeed = speed;
     }
 
     setSave(byMember, enabled) {
@@ -409,7 +399,6 @@ class Table {
         const players = playerIds.map(id => this.member(id));
         return {
             creatorId: players.some(m => m.id === this.creatorId) ? this.creatorId : null,
-            robotSpeed: this.robotSpeed,
             robotCounter: this.robotCounter,
             nextSeat: this.nextSeat,
             members: players.map(m => ({ id: m.id, token: m.token, name: m.name, type: m.type, seat: m.seat }))
@@ -463,7 +452,6 @@ class Tables {
         table.nextSeat = Math.max(snapshot.nextSeat || 0, ...table.members.map(m => m.seat + 1));
         table.robotCounter = snapshot.robotCounter || 0;
         table.creatorId = table.member(snapshot.creatorId) ? snapshot.creatorId : null;
-        if (ROBOT_SPEEDS.includes(snapshot.robotSpeed)) table.robotSpeed = snapshot.robotSpeed;
         table.noHumansSince = now;
         table.saveEnabled = true;
         table.saveExpiresAt = snapshot.expiresAt || null;
@@ -490,6 +478,6 @@ class Tables {
 }
 
 module.exports = {
-    Table, Tables, TableError, cleanName, ROBOT_SPEEDS,
+    Table, Tables, TableError, cleanName,
     CREATOR_RECONNECT_MS, EMPTY_TABLE_MS, MAX_IDLE_MS
 };

@@ -58,7 +58,6 @@
         }
     };
 
-    const ROBOT_SPEED_NAMES = { slow: 'hidas', normal: 'normaali', fast: 'nopea' };
 
     const ui = {
         state: null,
@@ -343,8 +342,6 @@
                 return `${isMe(null, e.byName) ? 'Lisäsit' : `${e.byName} lisäsi`} pöytään robotin ${e.name}. Pelaajia ${e.seated}/${e.max}.`;
             case 'robot-removed':
                 return `${isMe(null, e.byName) ? 'Poistit' : `${e.byName} poisti`} robotin ${e.name}. Pelaajia ${e.seated}/${e.max}.`;
-            case 'speed-changed':
-                return `Robottien nopeus: ${ROBOT_SPEED_NAMES[e.speed]}.`;
             case 'creator-changed':
                 return isMe(e.playerId, e.name)
                     ? 'Olet nyt pöydän luoja. Voit lisätä robotteja ja aloittaa pelin.'
@@ -595,7 +592,6 @@
         $('add-robot-button').setAttribute('aria-disabled', full ? 'true' : 'false');
         $('add-robot-button').textContent = full ? `Lisää robotti (pöytä täynnä, ${t.maxPlayers}/${t.maxPlayers})` : 'Lisää robotti';
         $('start-button').setAttribute('aria-disabled', t.seatedCount < t.minPlayers ? 'true' : 'false');
-        $('robot-speed').value = t.robotSpeed;
 
         const me = state.members.find(m => m.id === state.you.id);
         if (isCreator) {
@@ -1381,7 +1377,6 @@
     });
 
     $('add-robot-button').addEventListener('click', () => socket.emit('add-robot'));
-    $('robot-speed').addEventListener('change', (e) => socket.emit('set-robot-speed', { speed: e.target.value }));
     $('start-button').addEventListener('click', () => socket.emit('start-game'));
     $('new-game-button').addEventListener('click', () => socket.emit('start-game'));
     $('to-lobby-button').addEventListener('click', () => socket.emit('to-lobby'));

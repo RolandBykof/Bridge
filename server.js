@@ -18,6 +18,7 @@ const Pbn = require('./lib/pbn');
 const Practice = require('./lib/practice/table');
 const practiceBank = require('./lib/practice/bank').createBank();
 const Puhe = require('./korttipelit/puhe');
+const Claim = require('./lib/claim');
 
 // Initialize Express app and server
 const app = express();
@@ -74,14 +75,18 @@ const DELAYS = FAST_DELAYS ? {
   trickPause: 30,
   allPassedRedeal: 30,
   miniRedeal: 30,
-  autoNextDeal: 50
+  autoNextDeal: 50,
+  claimAnswer: 30
 } : {
   robotThinkMin: 1200,
   robotThinkJitter: 800,
   trickPause: 3000,
   allPassedRedeal: 3000,
   miniRedeal: 3000,
-  autoNextDeal: 10000
+  autoNextDeal: 10000,
+  // Robottipuolustajan vastaus vaatimukseen: hetki, jotta vaatimus ehditään
+  // kuulla ennen vastausta.
+  claimAnswer: 1000
 };
 
 // TILAPÄINEN: Lammio Readerin DAISY Online -demopalvelin (kansio demo-server/).
@@ -296,6 +301,19 @@ io.on('connection', (socket) => {
     playCard(socket, playerId, data);
   });
   
+  // Claim eli tikkien vaatiminen (ks. suunnitelmat/claim.html)
+  socket.on('makeClaim', (data) => {
+    makeClaim(socket, playerId, data);
+  });
+
+  socket.on('respondClaim', (data) => {
+    respondClaim(socket, playerId, data);
+  });
+
+  socket.on('withdrawClaim', (data) => {
+    withdrawClaim(socket, playerId, data);
+  });
+
   socket.on('startNewGame', (data) => {
     startNewGame(socket, playerId, data);
   });
@@ -393,6 +411,10 @@ function handleDisconnect(playerId) {
         });
 
         console.log(`Player ${player.name} marked as disconnected, waiting for reconnect`);
+        // Vaatija lähti: vaatimus perutaan, ja peli jatkuu, kun hän palaa.
+        // Puolustajan vaatimus odottaa hänen paluutaan.
+        const claim = table.gameState && table.gameState.claim;
+        if (claim && !claim.byRobot && claim.claimant === position) cancelClaim(table, 'disconnected');
         scheduleSeatRemoval(table, position, player, playerId);
       }
     }
@@ -1045,6 +1067,12 @@ function getTableInfo(socket, playerId, data) {
             revealDeclarerHandToDummyIfNeeded(table);
         }
 
+        // Avoin vaatimus: palaava puolustaja tarvitsee taas pelinviejän käden.
+        // Vaatimus itse on pelitilassa (gameState.claim).
+        if (gs.claim && existingPosition in gs.claim.responses) {
+            revealClaimHand(table, existingPosition);
+        }
+
         // Jos double dummy -katselu on auki, palaava pelaaja jatkaa samasta tikistä
         if (table.ddReview) {
             socket.emit('ddReviewStarted', ddReviewPayload(table, { rejoined: true }));
@@ -1128,6 +1156,10 @@ function removeFromTable(socket, playerId) {
 function removePlayerFromTable(player, table) {
   const position = player.position;
   leaveTableVoice(player.socket);
+
+  // Vaatija tai puolustaja lähti pöydästä: vastausta ei enää tule.
+  const claim = table.gameState && table.gameState.claim;
+  if (claim && (claim.claimant === position || position in claim.responses)) cancelClaim(table, 'left');
 
   // Remove player from table
   table.players[position] = null;
@@ -1823,7 +1855,12 @@ function playCard(socket, playerId, data) {
     sendError(socket, 'Please wait, previous trick is being processed');
     return;
   }
-  
+
+  if (table.gameState.claim) {
+    sendError(socket, 'A claim is in progress.');
+    return;
+  }
+
   // Check if it's player's turn
   if (table.gameState.currentPlayer !== position) {
     sendError(socket, 'It is not your turn to play');
@@ -2139,6 +2176,8 @@ function maybeTriggerRobot(table) {
   } else if (phase === 'contract') {
     controller = getEffectiveController(table) || (table.miniState && table.miniState.declarer);
   } else if (phase === 'play') {
+    // Avoimen vaatimuksen aikana kukaan ei pelaa (ks. suunnitelmat/claim.html).
+    if (table.gameState.claim) return;
     controller = currentController(table);
   } else {
     return;
@@ -2193,10 +2232,24 @@ async function runRobotTurn(table, expectedPhase, epoch) {
     const controller = currentController(table);
     if (!table.players[controller] || table.players[controller].type !== 'robot') return;
     if (table.gameState.trickLocked) return; // a trick is already being resolved
+    if (table.gameState.claim) return; // a claim is waiting for answers
 
     const move = await robot.decideRobotCard(table, handToPlay);
     if (table.dealEpoch !== epoch) return; // this deal ended while the solver was thinking
     if (!move) return;
+    // Pelaaja on voinut vaatia, kun ratkaisija vielä laski.
+    if (table.gameState.claim || table.gameState.gamePhase !== 'play') return;
+
+    // Robottipelinviejä vaatii tikin alussa loput tai luovuttaa ne, kun
+    // tulos ei voi enää muuttua (lib/claim.js robotClaimTricks).
+    const gs = table.gameState;
+    if (handToPlay === gs.declarer || handToPlay === gs.dummy) {
+      const claimTricks = Claim.robotClaimTricks(gs, move.tricks);
+      if (claimTricks !== null) {
+        startClaim(table, gs.declarer, claimTricks, true);
+        return;
+      }
+    }
     processCardPlay(table, handToPlay, move.suit, move.card);
   }
 }
@@ -2276,16 +2329,18 @@ async function endGame(table) {
             }
         }
 
+        // Hyväksytty vaatimus: "made exactly by claim" (ks. suunnitelmat/claim.html).
+        const byClaim = table.gameState.claimed ? ' by claim' : '';
         if (madeTricks >= requiredTricks) {
             const overtricks = madeTricks - requiredTricks;
             if (overtricks > 0) {
-                resultMessage = `Contract ${formatContract(table.gameState.contract)} made with ${overtricks} overtrick${overtricks > 1 ? 's' : ''}! ${positionName(table.gameState.declarer)}-${positionName(table.gameState.dummy)} got ${madeTricks} tricks.`;
+                resultMessage = `Contract ${formatContract(table.gameState.contract)} made with ${overtricks} overtrick${overtricks > 1 ? 's' : ''}${byClaim}! ${positionName(table.gameState.declarer)}-${positionName(table.gameState.dummy)} got ${madeTricks} tricks.`;
             } else {
-                resultMessage = `Contract ${formatContract(table.gameState.contract)} made exactly! ${positionName(table.gameState.declarer)}-${positionName(table.gameState.dummy)} got ${madeTricks} tricks.`;
+                resultMessage = `Contract ${formatContract(table.gameState.contract)} made exactly${byClaim}! ${positionName(table.gameState.declarer)}-${positionName(table.gameState.dummy)} got ${madeTricks} tricks.`;
             }
         } else {
             const down = requiredTricks - madeTricks;
-            resultMessage = `Contract ${formatContract(table.gameState.contract)} went down ${down} trick${down > 1 ? 's' : ''}. ${positionName(table.gameState.declarer)}-${positionName(table.gameState.dummy)} got ${madeTricks} tricks.`;
+            resultMessage = `Contract ${formatContract(table.gameState.contract)} went down ${down} trick${down > 1 ? 's' : ''}${byClaim}. ${positionName(table.gameState.declarer)}-${positionName(table.gameState.dummy)} got ${madeTricks} tricks.`;
         }
     } else {
         if (table.gameState.tricks.ns > table.gameState.tricks.ew) {
@@ -2327,6 +2382,7 @@ async function endGame(table) {
 
     gameOverPayload.autoNextDeal = !!table.autoNextDeal;
     if (dealRecord) gameOverPayload.savedDealBoard = dealRecord.board;
+    if (table.gameState.claimed) gameOverPayload.claim = table.gameState.claimed;
 
     sendToTablePlayers(table, gameOverPayload);
     sendTestDealRecord(table, 'end');
@@ -2334,6 +2390,244 @@ async function endGame(table) {
     console.log(`Game ${table.code} ended: ${resultMessage}`);
 
     scheduleAutoNextDeal(table);
+}
+
+// ===================== CLAIM (ks. suunnitelmat/claim.html) =====================
+//
+// Pelinviejä (tai robottipelinviejää ohjaava ihmislepääjä) vaatii tikkien
+// välissä N jäljellä olevista tikeistä. Peli ja robotit pysähtyvät, kunnes
+// kumpikin puolustaja on hyväksynyt (jako päättyy) tai yksikin hylännyt (peli
+// jatkuu). Robottipuolustaja päättää ratkaisijalla. Säännöt: lib/claim.js.
+
+let claimCounter = 0;
+
+// Paikka, joka saa vaatia: robottipelinviejää ohjaava ihmislepääjä tai pelinviejä.
+function claimSeat(table) {
+  const gs = table.gameState;
+  if (!gs || !gs.declarer) return null;
+  return getEffectiveController(table) || gs.declarer;
+}
+
+function seatOfPlayer(table, playerId) {
+  return SEATS.find(position => table.players[position] && table.players[position].id === playerId) || null;
+}
+
+function isRobotSeat(table, position) {
+  return !!table.players[position] && table.players[position].type === 'robot';
+}
+
+function claimTable(socket, data) {
+  const table = data && tables.get(data.tableCode);
+  if (!table || table.state !== 'playing' || !table.gameState) {
+    sendError(socket, 'No game in progress');
+    return null;
+  }
+  return table;
+}
+
+// Vaatimus selaimille: ei salaisuuksia (kädet lähetetään erikseen puolustajille).
+function publicClaim(claim) {
+  return { ...claim, responses: { ...claim.responses } };
+}
+
+/**
+ * Pelinviejän käsi puolustajille vaatimuksen arviointia varten, vain heidän
+ * omiin yhteyksiinsä. `only` rajaa yhteen paikkaan (uudelleenyhdistäminen).
+ */
+function revealClaimHand(table, only = null) {
+  const gs = table.gameState;
+  const claim = gs && gs.claim;
+  if (!claim) return;
+  for (const position of Object.keys(claim.responses)) {
+    if (only && position !== only) continue;
+    const seat = table.players[position];
+    if (!seat || seat.type !== 'human' || !seat.id) continue;
+    const player = players.get(seat.id);
+    if (!player || !player.socket) continue;
+    player.socket.emit('claimHandRevealed', {
+      claimId: claim.id,
+      position: gs.declarer,
+      cards: gs.hands[gs.declarer]
+    });
+  }
+}
+
+function makeClaim(socket, playerId, data) {
+  const table = claimTable(socket, data);
+  if (!table) return;
+  const gs = table.gameState;
+  const seat = claimSeat(table);
+  const seatPlayer = seat ? table.players[seat] : null;
+  if (!seatPlayer || seatPlayer.type !== 'human' || seatPlayer.id !== playerId) {
+    sendError(socket, 'Only the declarer can claim.');
+    return;
+  }
+  const reason = Claim.claimBlockedReason(gs);
+  if (reason) {
+    sendError(socket, reason);
+    return;
+  }
+  const remaining = Claim.remainingTricks(gs);
+  const tricks = Number(data.tricks);
+  if (!Number.isInteger(tricks) || tricks < 0 || tricks > remaining) {
+    sendError(socket, `Claim between 0 and ${remaining} tricks.`);
+    return;
+  }
+  startClaim(table, seat, tricks, false);
+}
+
+function startClaim(table, claimant, tricks, byRobot) {
+  const gs = table.gameState;
+  const claim = Claim.createClaim(gs, { claimant, tricks, byRobot, id: ++claimCounter });
+  gs.claim = claim;
+  table.lastActivity = Date.now();
+  sendToTablePlayers(table, { type: 'claimMade', claim: publicClaim(claim) });
+
+  // Luovutuksesta hyötyy vain puolustus, joten sitä ei tarvitse hyväksyä.
+  if (claim.concession) {
+    acceptClaim(table);
+    return;
+  }
+
+  revealClaimHand(table);
+  const robots = Object.keys(claim.responses).filter(position => isRobotSeat(table, position));
+  if (robots.length === 0) return;
+  // Robotin oma vaatimus on aina oikein (tulos ei voi enää muuttua).
+  if (byRobot) {
+    scheduleRobotClaimAnswer(table, claim.id, () => true);
+    return;
+  }
+  scheduleRobotClaimAnswer(table, claim.id, null);
+}
+
+/**
+ * Robottipuolustajien vastaus hetken kuluttua. `decide` antaa vastauksen
+ * suoraan; ilman sitä ratkaisija tarkistaa vaatimuksen.
+ */
+function scheduleRobotClaimAnswer(table, claimId, decide) {
+  const epoch = table.dealEpoch;
+  const gs = table.gameState;
+  const stillOpen = () => tables.has(table.code) && table.dealEpoch === epoch &&
+    table.gameState === gs && gs.claim && gs.claim.id === claimId;
+
+  setTimeout(async () => {
+    if (!stillOpen()) return;
+    let accept;
+    const extra = { robot: true };
+    if (decide) {
+      accept = decide();
+    } else {
+      const total = await robot.declaringTricksNow(table);
+      if (!stillOpen()) return;
+      accept = Claim.robotAccepts(gs, gs.claim, total);
+      if (total === null) {
+        extra.unchecked = true;
+      } else if (!accept && table.gameMode === Practice.MODE) {
+        // Harjoituksessa kerrotaan, montako tikkiä puolustus saa parhaalla pelillä.
+        extra.defenceTricks = gs.claim.remaining - Claim.remainingFromTotal(gs, total);
+      }
+    }
+    for (const position of Object.keys(gs.claim.responses)) {
+      if (!stillOpen()) return;
+      if (isRobotSeat(table, position) && gs.claim.responses[position] === null) {
+        answerClaim(table, claimId, position, accept, extra);
+      }
+    }
+  }, DELAYS.claimAnswer);
+}
+
+function answerClaim(table, claimId, position, accept, extra = {}) {
+  const gs = table.gameState;
+  const claim = gs && gs.claim;
+  if (!claim || claim.id !== claimId) return;
+  const outcome = Claim.recordResponse(claim, position, accept);
+  sendToTablePlayers(table, {
+    type: 'claimResponse',
+    claimId,
+    position,
+    accept: !!accept,
+    robot: !!extra.robot
+  });
+  if (outcome === 'rejected') rejectClaim(table, position, extra);
+  else if (outcome === 'accepted') acceptClaim(table);
+}
+
+function respondClaim(socket, playerId, data) {
+  const table = claimTable(socket, data);
+  if (!table) return;
+  const claim = table.gameState.claim;
+  if (!claim || claim.id !== data.claimId) {
+    sendError(socket, 'There is no claim to answer.');
+    return;
+  }
+  const seat = seatOfPlayer(table, playerId);
+  if (!seat || !(seat in claim.responses)) {
+    sendError(socket, 'Only a defender can answer the claim.');
+    return;
+  }
+  if (claim.responses[seat] !== null) {
+    sendError(socket, 'You have already answered the claim.');
+    return;
+  }
+  answerClaim(table, claim.id, seat, data.accept === true);
+}
+
+function rejectClaim(table, by, extra = {}) {
+  const gs = table.gameState;
+  const claim = gs.claim;
+  gs.claim = null;
+  // Hylkäyksen jälkeen ihminen saa vaatia uudelleen vasta seuraavan tikin
+  // jälkeen, robotti ei enää samassa jaossa.
+  if (claim.byRobot) gs.robotClaimRejected = true;
+  else gs.claimBlockedAt = gs.totalTricks;
+  table.lastActivity = Date.now();
+  sendToTablePlayers(table, {
+    type: 'claimRejected',
+    claimId: claim.id,
+    by,
+    unchecked: !!extra.unchecked,
+    defenceTricks: Number.isInteger(extra.defenceTricks) ? extra.defenceTricks : null,
+    currentPlayer: gs.currentPlayer
+  });
+  maybeTriggerRobot(table);
+}
+
+/** Vaatimus perutaan: vaatija perui, katkaisi yhteyden tai paikka tyhjeni. */
+function cancelClaim(table, reason) {
+  const gs = table.gameState;
+  const claim = gs && gs.claim;
+  if (!claim) return;
+  gs.claim = null;
+  sendToTablePlayers(table, {
+    type: 'claimWithdrawn',
+    claimId: claim.id,
+    reason,
+    currentPlayer: gs.currentPlayer
+  });
+  maybeTriggerRobot(table);
+}
+
+function withdrawClaim(socket, playerId, data) {
+  const table = claimTable(socket, data);
+  if (!table) return;
+  const claim = table.gameState.claim;
+  if (!claim || claim.id !== data.claimId) {
+    sendError(socket, 'There is no claim to withdraw.');
+    return;
+  }
+  const seat = table.players[claim.claimant];
+  if (claim.byRobot || !seat || seat.id !== playerId) {
+    sendError(socket, 'Only the player who claimed can withdraw the claim.');
+    return;
+  }
+  cancelClaim(table, 'withdrawn');
+}
+
+function acceptClaim(table) {
+  const gs = table.gameState;
+  Claim.applyClaim(gs, gs.claim);
+  table.lastActivity = Date.now();
+  endGame(table).catch(err => console.error(`Ending claimed deal failed at table ${table.code}:`, err));
 }
 
 /**
@@ -2661,6 +2955,8 @@ function recordFinishedDeal(table) {
         openingLeader: gs.openingLeader || getNextPlayer(gs.declarer),
         gameMode: table.gameMode || 'bridge',
         isReplay: !!gs.isReplay,
+        // Hyväksytty vaatimus: kaikkia kortteja ei pelattu (PBN:n Play-osa päättyy *-merkkiin).
+        claim: gs.claimed ? { ...gs.claimed } : null,
         finishedAt: Date.now()
     };
 

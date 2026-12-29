@@ -293,7 +293,7 @@
     </div>
     
     <div id="current-trick-area">
-        <h3 class="current-trick-heading">Current Trick</h3>
+        <h3 class="current-trick-heading" id="current-trick-title" tabindex="-1">Current Trick</h3>
         <div id="game-played-cards-container">
             <p>No cards played yet.</p>
         </div>
@@ -312,6 +312,21 @@
         </div>
         <p id="dd-review-viewer-note" hidden></p>
     </section>
+
+    <!-- Claim eli tikkien vaatiminen (ks. suunnitelmat/claim.html): kaikille
+         näkyvä paneeli tikkialueen paikalla. Ei modaalinen, jotta puolustaja
+         näkee pöydän kortit vaatimusta arvioidessaan. -->
+    <section id="claim-area" hidden aria-labelledby="claim-title">
+        <h3 id="claim-title" class="current-trick-heading" tabindex="-1">Claim</h3>
+        <p id="claim-text"></p>
+        <ul id="claim-responses"></ul>
+        <div id="claim-hand" hidden></div>
+        <div id="claim-controls">
+            <button type="button" id="claim-accept-button" onclick="respondToClaim(true)" hidden>Accept</button>
+            <button type="button" id="claim-reject-button" onclick="respondToClaim(false)" hidden>Reject</button>
+            <button type="button" id="claim-withdraw-button" onclick="withdrawMyClaim()" hidden>Withdraw claim</button>
+        </div>
+    </section>
 </div>
                 
                 <div id="right-position-area" class="position-area side-position">
@@ -326,6 +341,10 @@
                 <button onclick="replayDealFromGame()" id="replay-deal-button" disabled>Replay This Deal</button>
                 <button type="button" onclick="saveLastDeal()" id="save-deal-button" disabled>Save deal</button>
                 <button type="button" onclick="startDdReview()" id="show-dd-button" hidden>Show Double Dummy</button>
+                <span id="claim-control" hidden>
+                    <button type="button" onclick="onClaimButton()" id="claim-button" aria-describedby="claim-hint">Claim</button>
+                    <span id="claim-hint"></span>
+                </span>
                 <span id="next-deal-status" aria-hidden="true"></span>
                 <div id="auto-next-deal-control">
                     <input type="checkbox" id="auto-next-deal-checkbox" onchange="setAutoNextDealFromGame(this.checked)">
@@ -359,6 +378,20 @@
             </div>
         </div>
     </div>
+
+    <!-- Vaatijan valintaikkuna (claim): montako jäljellä olevista tikeistä. -->
+    <dialog id="claim-dialog" aria-labelledby="claim-dialog-title">
+        <form id="claim-form">
+            <h2 id="claim-dialog-title">Claim</h2>
+            <label for="claim-tricks" id="claim-tricks-label">Tricks for your side</label>
+            <select id="claim-tricks"></select>
+            <p id="claim-result" aria-live="polite"></p>
+            <div class="claim-dialog-buttons">
+                <button type="submit" id="claim-submit">Claim</button>
+                <button type="button" id="claim-cancel" onclick="closeClaimDialog()">Cancel</button>
+            </div>
+        </form>
+    </dialog>
 
     <script src="/socket.io/socket.io.js"></script>
     <script src="korttipelit/puhe.js"></script>
@@ -1606,6 +1639,12 @@
                 return true;
             }
 
+            // A defender sees the declarer's hand while a claim is open.
+            if (claimHand && claimHand.position === position && gameState && gameState.claim &&
+                gameState.hands && gameState.hands[position]) {
+                return true;
+            }
+
             // Dummy sees (but can't play) the declarer's hand once the
             // server has sent it after the opening lead.
             if (gameState && gameState.gamePhase === 'play' &&
@@ -1743,7 +1782,19 @@ function attemptToPlayCard(suit, card, fromPosition) {
             if (gameState?.gamePhase === 'play') {
                 return gameState.currentPlayer;
             }
+            // Jaon päätyttyä (myös double dummy -katselussa) kukaan ei ole
+            // vuorossa. Tarjousvuoro jää tarjousvaiheen jälkeen viimeisen
+            // passaajan kohdalle, ja siitä tuli käden ympärille sininen
+            // vuorokehys.
+            if (gameState?.gamePhase === 'end') return null;
             return biddingState?.currentBidder;
+        }
+
+        // Vuoro, jonka kehys ja "Turn"-merkintä näytetään. Avoimen vaatimuksen
+        // aikana kukaan ei voi pelata, joten merkintä pysähtyy.
+        function getMarkedTurnPosition() {
+            if (gameState?.claim) return null;
+            return getCurrentTurnPosition();
         }
 
         /**
@@ -1766,6 +1817,9 @@ function attemptToPlayCard(suit, card, fromPosition) {
             if (position === gameState?.declarer && isDummyViewingDeclarer()) {
                 return ['declarer', 'view only'];
             }
+            if (claimHand && claimHand.position === position) {
+                return ['declarer', isRobot ? 'robot' : 'human', 'shown for the claim'];
+            }
             return [isRobot ? 'robot' : 'human'];
         }
 
@@ -1775,7 +1829,7 @@ function attemptToPlayCard(suit, card, fromPosition) {
          */
         function turnTagHtml(position) {
             if (!gameState || gameState.gamePhase === 'end') return '';
-            if (position !== getCurrentTurnPosition()) return '';
+            if (position !== getMarkedTurnPosition()) return '';
             const isMine = gameState.gamePhase === 'play'
                 ? canPlayFromPosition(position)
                 : position === myPosition;
@@ -1917,11 +1971,15 @@ function renderHand(position, hand, targetElement) {
         targetElement.classList.remove('is-dummy');
     }
     
-    if (position === getCurrentTurnPosition()) {
+    if (position === getMarkedTurnPosition()) {
         targetElement.classList.add('is-current-player');
     } else {
         targetElement.classList.remove('is-current-player');
     }
+
+    // Vaatimusta varten puolustajalle näytetty pelinviejän käsi (oma kehys).
+    targetElement.classList.toggle('is-claim-shown',
+        !ddReviewState && !!claimHand && claimHand.position === position);
 
     targetElement.classList.add('has-cards');
 }
@@ -1971,9 +2029,9 @@ function renderHand(position, hand, targetElement) {
 
     element.innerHTML = `<div class="position-name">${displayText}${turnTagHtml(position)}</div>` +
         `<div class="position-card-count">${count} ${count === 1 ? 'card' : 'cards'}</div>`;
-            element.classList.remove('has-cards', 'is-dummy');
+            element.classList.remove('has-cards', 'is-dummy', 'is-claim-shown');
 
-            if (position === getCurrentTurnPosition()) {
+            if (position === getMarkedTurnPosition()) {
                 element.classList.add('is-current-player');
             } else {
                 element.classList.remove('is-current-player');
@@ -2080,6 +2138,8 @@ function trickStatusHtml() {
             updateStatus();
             updateRobotThinkingIndicator();
             updateNextDealButtonState();
+            updateClaimUI();
+            renderClaimArea();
         }
 
         function updateScoreDisplay() {
@@ -2570,6 +2630,318 @@ function updateContractDisplay() {
         function updateAutoNextDealCheckbox() {
             const checkbox = document.getElementById('auto-next-deal-checkbox');
             if (checkbox) checkbox.checked = autoNextDeal;
+        }
+
+        // CLAIM (ks. suunnitelmat/claim.html)
+        //
+        // The declarer (or a human dummy controlling a robot declarer) claims
+        // N of the remaining tricks between tricks. The open claim lives in
+        // gameState.claim (also restored on reconnect); a defender gets the
+        // declarer's hand in claimHand while the claim is open.
+
+        let claimHand = null;   // { claimId, position } for a defender
+
+        function completedTricks() {
+            return gameState && gameState.tricks ? (gameState.tricks.ns || 0) + (gameState.tricks.ew || 0) : 0;
+        }
+
+        function declarerSideTricks() {
+            if (!gameState || !gameState.tricks || !gameState.declarer) return 0;
+            const side = (gameState.declarer === 'north' || gameState.declarer === 'south') ? 'ns' : 'ew';
+            return gameState.tricks[side] || 0;
+        }
+
+        // Between tricks: no card of the next trick played yet. The client
+        // keeps showing the finished trick until the next card is played.
+        function isBetweenTricks() {
+            const trick = (gameState && gameState.currentTrick) || [];
+            return trick.length === 0 || (trick.length === 4 && !!gameState.lastTrickWinner);
+        }
+
+        function isMyClaim(claim) {
+            return !!claim && !claim.byRobot && claim.claimant === myPosition;
+        }
+
+        function isClaimDefender(claim) {
+            return !!claim && !isKibitzer() && Object.prototype.hasOwnProperty.call(claim.responses, myPosition);
+        }
+
+        // Same rules as the server's claimBlockedReason() (lib/claim.js).
+        function claimBlockedReason() {
+            if (!gameState || gameState.gamePhase !== 'play' || !gameState.declarer) return 'You can claim only during the play.';
+            if (isKibitzer() || !isEffectiveDeclarer()) return 'Only the declarer can claim.';
+            if (gameState.claim) return 'A claim is already in progress.';
+            const completed = completedTricks();
+            const trick = gameState.currentTrick || [];
+            if (completed === 0 && trick.length === 0) return 'You can claim after the opening lead.';
+            if (!isBetweenTricks()) return 'You can claim when the trick is complete.';
+            if (13 - completed < 2) return 'The last trick is played automatically.';
+            if (Number.isInteger(gameState.claimBlockedAt) && completed <= gameState.claimBlockedAt) {
+                return 'Your claim was rejected. You can claim again after the next trick.';
+            }
+            return null;
+        }
+
+        // "4♠ made exactly", "made with 1 overtrick", "down 2".
+        function contractOutcomeText(totalTricks) {
+            const contract = gameState && gameState.contract;
+            if (!contract) return `${totalTricks} tricks`;
+            const diff = totalTricks - (parseInt(contract.charAt(0), 10) + 6);
+            const name = formatContract(contract);
+            if (diff === 0) return `${name} made exactly`;
+            if (diff > 0) return `${name} made with ${diff} overtrick${diff > 1 ? 's' : ''}`;
+            return `${name} down ${-diff}`;
+        }
+
+        function claimantName(claim) {
+            let name = positionName(claim.declarer);
+            if (claim.byRobot) name += ' (robot)';
+            else if (claim.claimant !== claim.declarer) name += ` (${positionName(claim.claimant)} for the robot declarer)`;
+            return name;
+        }
+
+        function claimText(claim) {
+            const who = claimantName(claim);
+            if (claim.concession) return `${who} concedes the remaining ${claim.remaining} tricks.`;
+            const what = claim.tricks === claim.remaining
+                ? `the remaining ${claim.remaining} tricks`
+                : `${claim.tricks} of the remaining ${claim.remaining} tricks`;
+            let text = `${who} claims ${what}: ${claim.declarerTotal} tricks in total, ${contractOutcomeText(claim.declarerTotal)}.`;
+            if (isClaimDefender(claim)) {
+                const yours = claim.remaining - claim.tricks;
+                text += ` Your side would take ${yours} trick${yours === 1 ? '' : 's'}.`;
+            }
+            return text;
+        }
+
+        function claimResponderName(position) {
+            const robot = tablePlayers && tablePlayers[position] && tablePlayers[position].type === 'robot';
+            return `${position === myPosition ? 'You' : positionName(position)}${robot ? ' (robot)' : ''}`;
+        }
+
+        function claimStatusText(claim) {
+            const waiting = Object.keys(claim.responses).filter(p => claim.responses[p] === null);
+            if (waiting.length === 0) return '';
+            return `Waiting for ${waiting.map(p => (p === myPosition ? 'you' : positionName(p))).join(' and ')}.`;
+        }
+
+        // Which Alt digits read the declarer's hand for this defender.
+        function claimHandKeysText() {
+            if (!claimHand) return '';
+            const layout = getPositionLayout();
+            if (claimHand.position === layout.left) return 'Alt+1 to Alt+5';
+            if (claimHand.position === layout.right) return 'Alt+7 to Alt+0 and Alt+6';
+            return '';
+        }
+
+        function renderClaimArea() {
+            const area = document.getElementById('claim-area');
+            const trickArea = document.getElementById('current-trick-area');
+            if (!area) return;
+            const claim = gameState && gameState.gamePhase === 'play' ? gameState.claim : null;
+
+            if (!claim) {
+                // Kohdistus ei saa jäädä piilotettuun paneeliin: se siirtyy
+                // Claim-painikkeeseen tai tikkialueen otsikkoon.
+                const hadFocus = !area.hidden && area.contains(document.activeElement);
+                area.hidden = true;
+                if (trickArea && !ddReviewState) trickArea.hidden = false;
+                if (hadFocus) moveFocusFromClaimArea();
+                return;
+            }
+            area.hidden = false;
+            if (trickArea) trickArea.hidden = true;
+
+            document.getElementById('claim-title').textContent = `Claim by ${claimantName(claim)}`;
+            document.getElementById('claim-text').textContent = claimText(claim);
+
+            const list = document.getElementById('claim-responses');
+            list.replaceChildren();
+            for (const position of Object.keys(claim.responses)) {
+                const answer = claim.responses[position];
+                const item = document.createElement('li');
+                item.textContent = `${claimResponderName(position)}: ${answer === null ? 'waiting' : (answer ? 'accepted' : 'rejected')}`;
+                list.appendChild(item);
+            }
+
+            // The declarer's hand as text for a defender (also shown on the table).
+            const handBox = document.getElementById('claim-hand');
+            const hand = claimHand && gameState.hands ? gameState.hands[claimHand.position] : null;
+            handBox.hidden = !hand;
+            if (hand) {
+                const suits = ['spades', 'hearts', 'diamonds', 'clubs']
+                    .map(s => `${getSuitName(s)}: ${(hand[s] || []).length ? hand[s].map(getCardRankName).join(' ') : '–'}`);
+                handBox.textContent = `${positionName(claimHand.position)}'s hand: ${suits.join('; ')}.`;
+            }
+
+            // Vastauksen jälkeen painikkeet piilotetaan; kohdistus otsikkoon.
+            const defender = isClaimDefender(claim) && claim.responses[myPosition] === null;
+            const focusedButton = area.contains(document.activeElement) && document.activeElement.tagName === 'BUTTON';
+            document.getElementById('claim-accept-button').hidden = !defender;
+            document.getElementById('claim-reject-button').hidden = !defender;
+            document.getElementById('claim-withdraw-button').hidden = !isMyClaim(claim);
+            if (focusedButton && document.activeElement.hidden) document.getElementById('claim-title').focus();
+        }
+
+        function moveFocusFromClaimArea() {
+            const control = document.getElementById('claim-control');
+            const button = document.getElementById('claim-button');
+            if (control && !control.hidden && button) {
+                button.focus();
+                return;
+            }
+            const title = document.getElementById('current-trick-title');
+            if (title) title.focus();
+        }
+
+        // Claim button in the game controls: only for the one who may claim.
+        // Disabled mid-trick (aria-disabled, so focus never drops), with a
+        // visible reason next to it.
+        function updateClaimUI() {
+            const control = document.getElementById('claim-control');
+            const button = document.getElementById('claim-button');
+            const hint = document.getElementById('claim-hint');
+            if (!control || !button || !hint) return;
+
+            const show = !!gameState && gameState.gamePhase === 'play' && !isKibitzer() && isEffectiveDeclarer();
+            control.hidden = !show;
+            if (!show) return;
+
+            const claim = gameState.claim;
+            if (isMyClaim(claim)) {
+                button.textContent = 'Withdraw claim';
+                button.setAttribute('aria-disabled', 'false');
+                hint.textContent = claimStatusText(claim);
+                return;
+            }
+            button.textContent = 'Claim';
+            const reason = claimBlockedReason();
+            button.setAttribute('aria-disabled', reason ? 'true' : 'false');
+            hint.textContent = !reason ? ''
+                : (reason === 'You can claim when the trick is complete.' ? 'Claim is available between tricks.' : reason);
+        }
+
+        function onClaimButton() {
+            if (isMyClaim(gameState && gameState.claim)) {
+                withdrawMyClaim();
+                return;
+            }
+            const reason = claimBlockedReason();
+            if (reason) {
+                announceUrgent(reason);
+                return;
+            }
+            openClaimDialog();
+        }
+
+        // Alt+K / G K: claim, or hear the open claim again.
+        function onClaimKey() {
+            const claim = gameState && gameState.claim;
+            if (claim) {
+                const status = claimStatusText(claim);
+                announceUrgent(`${claimText(claim)}${status ? ' ' + status : ''}`);
+                return;
+            }
+            if (isKibitzer() || !isEffectiveDeclarer()) {
+                announceUrgent('No claim.');
+                return;
+            }
+            onClaimButton();
+        }
+
+        function isClaimDialogOpen() {
+            const dialog = document.getElementById('claim-dialog');
+            return !!dialog && dialog.open;
+        }
+
+        let claimDialogReturnFocus = null;
+
+        function updateClaimResult() {
+            const select = document.getElementById('claim-tricks');
+            const tricks = Number(select.value);
+            const total = declarerSideTricks() + tricks;
+            document.getElementById('claim-result').textContent = tricks === 0
+                ? `You concede the rest: ${total} tricks in total, ${contractOutcomeText(total)}.`
+                : `You would take ${total} tricks in total: ${contractOutcomeText(total)}.`;
+        }
+
+        function openClaimDialog() {
+            const dialog = document.getElementById('claim-dialog');
+            const select = document.getElementById('claim-tricks');
+            const remaining = 13 - completedTricks();
+            document.getElementById('claim-tricks-label').textContent =
+                `Tricks for your side of the remaining ${remaining}`;
+            select.replaceChildren();
+            for (let n = remaining; n >= 0; n--) {
+                const option = document.createElement('option');
+                option.value = String(n);
+                option.textContent = n === remaining ? `${n} (all)` : (n === 0 ? '0 (concede)' : String(n));
+                select.appendChild(option);
+            }
+            select.value = String(remaining);
+            updateClaimResult();
+            claimDialogReturnFocus = document.activeElement;
+            dialog.showModal();
+            select.focus();
+        }
+
+        function closeClaimDialog() {
+            const dialog = document.getElementById('claim-dialog');
+            if (dialog.open) dialog.close();
+        }
+
+        function submitClaim() {
+            const tricks = Number(document.getElementById('claim-tricks').value);
+            closeClaimDialog();
+            const reason = claimBlockedReason();
+            if (reason) {
+                announceUrgent(reason);
+                return;
+            }
+            socket.emit('makeClaim', { tableCode: tableCode, tricks });
+        }
+
+        function respondToClaim(accept) {
+            const claim = gameState && gameState.claim;
+            if (!isClaimDefender(claim) || claim.responses[myPosition] !== null) return;
+            socket.emit('respondClaim', { tableCode: tableCode, claimId: claim.id, accept: !!accept });
+        }
+
+        function withdrawMyClaim() {
+            const claim = gameState && gameState.claim;
+            if (!isMyClaim(claim)) return;
+            socket.emit('withdrawClaim', { tableCode: tableCode, claimId: claim.id });
+        }
+
+        // The claim ended (accepted, rejected, withdrawn or a new deal):
+        // the declarer's hand leaves a defender's table again.
+        function clearClaim() {
+            if (!gameState) return;
+            gameState.claim = null;
+            if (claimHand) {
+                const position = claimHand.position;
+                claimHand = null;
+                if (gameState.hands && !canViewHandCards(position)) delete gameState.hands[position];
+            }
+            updateClaimUI();
+            renderClaimArea();
+            renderAllHands();
+            updateCurrentTrickDisplay();
+        }
+
+        function setupClaimDialog() {
+            const form = document.getElementById('claim-form');
+            if (!form) return;
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                submitClaim();
+            });
+            document.getElementById('claim-tricks').addEventListener('change', updateClaimResult);
+            document.getElementById('claim-dialog').addEventListener('close', () => {
+                const target = claimDialogReturnFocus;
+                claimDialogReturnFocus = null;
+                if (target && document.contains(target) && target.focus) target.focus();
+            });
         }
 
         // DOUBLE DUMMY REVIEW
@@ -3188,6 +3560,13 @@ function formatContract(contract, asHtml = false) {
                 { key: 'Alt + Q/W/E/R/T', desc: 'Partner\'s hand at the start of the shown trick' },
                 { key: 'Alt + 1-5 / 7-0, 6', desc: 'Left / right opponent\'s hand at the start of the shown trick' },
 
+                { key: '', desc: '--- Game: Claiming Tricks ---' },
+                { key: '', desc: 'The declarer can claim some or all of the remaining tricks between tricks, after the opening lead. Play stops until both defenders answer. If both accept, the deal ends with the claimed tricks; if one rejects, play continues. Claiming 0 tricks concedes the rest at once.' },
+                { key: 'Alt + K', desc: 'Declarer: claim (choose the tricks, then Enter). Everyone: hear the open claim again' },
+                { key: 'Escape or Backspace', desc: 'Declarer: withdraw your claim while the defenders are still answering' },
+                { key: 'Alt + 1-5 / 7-0, 6', desc: 'Defender: read the declarer\'s hand, shown for the claim' },
+                { key: '', desc: 'Defenders see the declarer\'s hand during the claim, also after a rejected claim. Robot defenders accept a claim if the tricks can be made with the best play. A robot declarer claims the rest, or concedes it, when the result can no longer change.' },
+
                 { key: '', desc: '--- Game: Quick Card Play (Lowest) ---' },
                 { key: '↓ / O', desc: 'Play lowest card of led suit' },
                 { key: '↑ / I', desc: 'Play highest card of led suit' },
@@ -3785,9 +4164,53 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
         // KEYBOARD SHORTCUTS
         function setupKeyboardListeners() {
             document.addEventListener('keydown', (e) => {
+                // Vaatimusikkunan näppäimet (valinta, Enter, Esc) kuuluvat
+                // ikkunalle: ne eivät saa pelata kortteja taustalla.
+                if (isClaimDialogOpen()) return;
                 if (komento && komento.handleKey(e, handleShortcutKey)) return;
                 handleShortcutKey(e);
             });
+        }
+
+        /**
+         * Keys while a claim is open. A defender reads the declarer's hand
+         * with the same Alt digits as in the double dummy review (left
+         * player 1-5, right player 7-0 and 6); the claimant withdraws with
+         * Escape or Backspace. Returns true when the key was handled.
+         */
+        function handleClaimKey(e) {
+            if (e.ctrlKey || e.metaKey) return false;
+            const claim = gameState.claim;
+
+            if (claimHand && e.altKey && !e.shiftKey) {
+                const keys = {
+                    Digit1: ['left', 'spades'], Digit2: ['left', 'hearts'],
+                    Digit3: ['left', 'diamonds'], Digit4: ['left', 'clubs'], Digit5: ['left', null],
+                    Digit7: ['right', 'spades'], Digit8: ['right', 'hearts'],
+                    Digit9: ['right', 'diamonds'], Digit0: ['right', 'clubs'], Digit6: ['right', null]
+                };
+                if (e.code in keys) {
+                    e.preventDefault();
+                    const [side, suit] = keys[e.code];
+                    const position = getPositionLayout()[side];
+                    if (position !== claimHand.position) {
+                        announceUrgent(`Only ${positionName(claimHand.position)}'s hand is shown for the claim. Use ${claimHandKeysText()}.`);
+                    } else if (suit) {
+                        announceHandSuitWithFocus(position, suit, true);
+                    } else {
+                        announceEntireHand(position);
+                    }
+                    return true;
+                }
+            }
+
+            if ((e.key === 'Escape' || e.key === 'Backspace') && !e.altKey && !e.shiftKey &&
+                isMyClaim(claim) && !isTypingInField()) {
+                e.preventDefault();
+                withdrawMyClaim();
+                return true;
+            }
+            return false;
         }
 
         // Kaikki pikanäppäimet. Kutsutaan myös G-komennon virtuaalisella
@@ -3808,6 +4231,15 @@ if (gameState.currentTrick && gameState.currentTrick.length > 0 && gameState.cur
                     // otherwise reach the Alt+P handler below.
                     if (ddReviewState && handleDdReviewKey(e)) return;
                     if (isKibitzer() && handleKibitzerKey(e)) return;
+
+                    // Claim (ks. suunnitelmat/claim.html): Alt+K vaatii tai lukee
+                    // avoimen vaatimuksen, ja vaatimuksen aikana omat näppäimet.
+                    if (isAltLetter(e, 'k')) {
+                        e.preventDefault();
+                        onClaimKey();
+                        return;
+                    }
+                    if (gameState && gameState.claim && handleClaimKey(e)) return;
 
                     // Card viewing shortcuts (Own cards)
                     if (isAltLetter(e, 'a')) {
@@ -4364,6 +4796,7 @@ if (isAltLetter(e, 'b')) {
                 myPosition = data.playerPosition;
                 if (data.seatToken) mySeatToken = data.seatToken;
                 gameState = data.gameState || {};
+                claimHand = null;   // uusi pelitila: vaatimuksen käsi ei enää näy
                 biddingState = data.biddingState || {};
                 dealNumber = data.dealNumber || 1;
                 currentDealer = data.dealer || 'south';
@@ -4409,6 +4842,11 @@ if (isAltLetter(e, 'b')) {
 
                 updateGameUI();
                 updateAutoNextDealCheckbox();
+                // Avoin vaatimus jatkuu: kerrotaan se palaavalle pelaajalle.
+                if (gameState.gamePhase === 'play' && gameState.claim) {
+                    const status = claimStatusText(gameState.claim);
+                    announceToScreenReader(`${claimText(gameState.claim)}${status ? ' ' + status : ''}`);
+                }
 
                 console.log('Game reconnect complete');
             });
@@ -4441,6 +4879,7 @@ updateWaitingRoomPositions(data.table);
 
             socket.on('gameStarted', (data) => {
                 gameState = data.gameState || {};
+                claimHand = null;   // uusi pelitila: vaatimuksen käsi ei enää näy
                 biddingState = data.biddingState || {};
                 dealNumber = data.dealNumber || 1;
                 currentDealer = data.dealer || 'south';
@@ -4607,6 +5046,7 @@ socket.on('cardPlayed', (data) => {
     renderAllHands();
     updateCurrentTrickDisplay();
     updateRobotThinkingIndicator();
+    updateClaimUI();   // Claim on pois käytöstä kesken tikin
 
     const own = uiState.ownCardAnnounced;
     if (own && own.position === data.position && own.suit === data.suit && own.card === data.card) {
@@ -4638,7 +5078,110 @@ socket.on('trickComplete', (data) => {
                 renderAllHands();
             });
 
+            // CLAIM (ks. suunnitelmat/claim.html)
+            // Puhe: vaatijalle ja puolustajille kiireellisenä, muille jonossa.
+            function announceClaimNews(claim, message) {
+                if (isMyClaim(claim) || isClaimDefender(claim)) announceUrgent(message);
+                else announceToScreenReader(message);
+            }
+
+            socket.on('claimMade', (data) => {
+                if (!gameState || !data || !data.claim) return;
+                const claim = data.claim;
+                gameState.claim = claim;
+                claimHand = null;
+                addGameChatLine('', claimText(claim));
+                renderClaimArea();
+                renderAllHands();
+                updateClaimUI();
+                if (claim.concession) {
+                    announceClaimNews(claim, claimText(claim));
+                    return;
+                }
+                if (isClaimDefender(claim)) {
+                    // Kohdistus paneelin otsikkoon, ei painikkeeseen, jottei
+                    // vahingossa painettu Enter hyväksy vaatimusta. Chattiin
+                    // kirjoittavalta kohdistusta ei viedä.
+                    const title = document.getElementById('claim-title');
+                    if (title && !isTypingInField()) title.focus();
+                    announceUrgent(`${claimText(claim)} Accept or reject the claim below.`);
+                } else if (isMyClaim(claim)) {
+                    announceUrgent(`You claim ${claim.tricks} of the remaining ${claim.remaining} tricks. ${claimStatusText(claim)}`);
+                } else {
+                    announceToScreenReader(claimText(claim));
+                }
+            });
+
+            socket.on('claimHandRevealed', (data) => {
+                const claim = gameState && gameState.claim;
+                if (!claim || !data || data.claimId !== claim.id || !data.cards) return;
+                if (!gameState.hands) gameState.hands = {};
+                gameState.hands[data.position] = data.cards;
+                claimHand = { claimId: data.claimId, position: data.position };
+                renderAllHands();
+                renderClaimArea();
+                const keys = claimHandKeysText();
+                announceToScreenReader(`${positionName(data.position)}'s hand is shown for the claim.${keys ? ` ${keys} read it.` : ''}`);
+            });
+
+            socket.on('claimResponse', (data) => {
+                const claim = gameState && gameState.claim;
+                if (!claim || !data || data.claimId !== claim.id) return;
+                claim.responses[data.position] = !!data.accept;
+                const who = claimResponderName(data.position);
+                const message = `${who} ${data.accept ? 'accepted' : 'rejected'} the claim.`;
+                addGameChatLine('', message);
+                renderClaimArea();
+                updateClaimUI();
+                // Hyväksyntä kuulutetaan vain, jos joku vielä miettii; hylkäys
+                // ja lopputulos kerrotaan omina viesteinään.
+                if (data.accept) {
+                    const status = claimStatusText(claim);
+                    if (status) announceClaimNews(claim, `${message} ${status}`);
+                }
+            });
+
+            socket.on('claimRejected', (data) => {
+                const claim = gameState && gameState.claim;
+                if (!claim || !data || data.claimId !== claim.id) return;
+                if (!claim.byRobot) gameState.claimBlockedAt = completedTricks();
+                if (data.currentPlayer) gameState.currentPlayer = data.currentPlayer;
+                let message = data.unchecked
+                    ? 'The robots could not check the claim. Play continues.'
+                    : `${claimResponderName(data.by)} rejected the claim. Play continues.`;
+                if (Number.isInteger(data.defenceTricks)) {
+                    message += ` With the best play the defence can take ${data.defenceTricks} trick${data.defenceTricks === 1 ? '' : 's'}.`;
+                }
+                if (data.currentPlayer) message += ` ${positionName(data.currentPlayer)} to play.`;
+                addGameChatLine('', message);
+                clearClaim();
+                announceClaimNews(claim, message);
+            });
+
+            socket.on('claimWithdrawn', (data) => {
+                const claim = gameState && gameState.claim;
+                if (!claim || !data || data.claimId !== claim.id) return;
+                if (data.currentPlayer) gameState.currentPlayer = data.currentPlayer;
+                const who = positionName(claim.claimant);
+                const message = data.reason === 'disconnected'
+                    ? `The claim was cancelled: ${who} lost connection. Play continues.`
+                    : data.reason === 'left'
+                        ? 'The claim was cancelled because a player left. Play continues.'
+                        : `${isMyClaim(claim) ? 'You' : who} withdrew the claim. Play continues.`;
+                addGameChatLine('', message);
+                clearClaim();
+                announceClaimNews(claim, message);
+            });
+
             socket.on('gameOver', (data) => {
+                const endedClaim = gameState && gameState.claim;
+                if (data && data.claim) {
+                    addGameChatLine('', data.claim.concession ? 'Concession accepted.' : 'Claim accepted.');
+                }
+                if (endedClaim || claimHand) {
+                    gameState.claim = null;
+                    claimHand = null;
+                }
                 gameState.gamePhase = 'end';
                 gameState.tricks = data.tricks;
 
@@ -4689,6 +5232,9 @@ socket.on('trickComplete', (data) => {
                 document.getElementById('next-deal-status').textContent = autoNextDeal
                     ? 'Next deal starts automatically in 10 seconds.'
                     : (isCreator ? 'Auto next deal is off - click Next Deal when ready.' : 'Waiting for the table creator to start the next deal.');
+                // Kädet uudelleen, jotta viimeisen kortin pelaajan sininen
+                // vuorokehys poistuu: jaon päätyttyä kukaan ei ole vuorossa.
+                renderAllHands();
                 updateGameUI();
                 updateRobotThinkingIndicator();
             });
@@ -4703,6 +5249,7 @@ socket.on('trickComplete', (data) => {
                 dealIsReplay = !!data.replayed;
 
                 gameState = data.gameState || {};
+                claimHand = null;   // uusi pelitila: vaatimuksen käsi ei enää näy
                 biddingState = data.biddingState || {};
                 if (!gameState.gamePhase) gameState.gamePhase = 'bidding';
                 // Jaon tiedot vasta pelitilan jälkeen: setin jaon numero on siinä.
@@ -4949,6 +5496,7 @@ socket.on('trickComplete', (data) => {
             document.addEventListener('keydown', unlockAudioOnFirstGesture);
 
             setupKeyboardListeners();
+            setupClaimDialog();
             connectToServer();
             setupSocketEventHandlers();
 

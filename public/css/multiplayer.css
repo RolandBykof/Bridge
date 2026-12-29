@@ -647,8 +647,11 @@
 }
 
 /* Reunatikissä painike pysyy kohdistettavana (aria-disabled, ei disabled),
-   mutta näyttää käytöstä poistetulta */
-#dd-review-controls button[aria-disabled="true"] {
+   mutta näyttää käytöstä poistetulta. Next-painikkeella on oma id-sääntö
+   yllä, joten se tarvitsee tässä oman valitsimen: muuten viimeisen tikin
+   Next jäisi siniseksi. */
+#dd-review-controls button[aria-disabled="true"],
+#dd-review-controls #dd-next-button[aria-disabled="true"] {
     background: #e5e7eb;
     border-color: #6b7280;
     color: #374151;
@@ -659,6 +662,212 @@
     margin: 8px 0 0;
     font-weight: 700;
     text-align: center;
+}
+
+/* =================== CLAIM (ks. suunnitelmat/claim.html) =================== */
+
+/* Vaatimuspaneeli tikkialueen paikalla. Oma ruskea reuna erottaa sen
+   double dummy -katselun sinisestä. Pysyy vaaleana myös tummassa tilassa,
+   kuten katselu. */
+#claim-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 4px 0;
+    padding: 6px 10px 10px;
+    background: #fffbeb;
+    color: #1f2937;
+    border: 3px solid #92400e;
+    border-radius: 10px;
+    text-align: center;
+}
+
+#claim-title:focus {
+    outline: 3px solid #005fcc;
+    outline-offset: 2px;
+}
+
+#claim-text {
+    margin: 0 0 6px;
+    font-weight: 700;
+}
+
+#claim-responses {
+    list-style: none;
+    margin: 0 0 6px;
+    padding: 0;
+}
+
+#claim-responses li {
+    margin: 2px 0;
+}
+
+#claim-hand {
+    margin: 0 0 6px;
+    font-size: 0.95em;
+}
+
+#claim-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+#claim-controls button {
+    padding: 8px 14px;
+    font-size: 0.95em;
+    font-weight: 700;
+    border-radius: 4px;
+    border: 2px solid #1f2937;
+    background: #ffffff;
+    color: #1f2937;
+    cursor: pointer;
+}
+
+#claim-controls #claim-accept-button {
+    background: #005fcc;
+    border-color: #005fcc;
+    color: #ffffff;
+}
+
+#claim-controls button:focus {
+    outline: 3px solid #005fcc;
+    outline-offset: 2px;
+}
+
+/* Pelinviejän käsi, joka näytetään puolustajalle vaatimusta varten:
+   pistekatkoviiva erottaa sen lepääjän katkoviivasta ja vuoron sinisestä
+   kehyksestä. Otsikossa on lisäksi teksti "shown for the claim". */
+.position-area.is-claim-shown {
+    border: 3px dotted #92400e !important;
+    background: #fffbeb;
+}
+
+/* Claim-painike pelin ohjaimissa. Kesken tikin pois käytöstä: harmaa,
+   katkoviivareuna ja selitys vieressä, ei pelkkä väri. */
+#claim-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+#claim-button {
+    background: #92400e;
+    color: #ffffff;
+    border: 2px solid #92400e;
+    cursor: pointer;
+}
+
+#claim-button[aria-disabled="true"] {
+    background: #e5e7eb;
+    color: #374151;
+    border: 2px dashed #6b7280;
+    cursor: not-allowed;
+}
+
+#claim-hint {
+    font-size: 0.85em;
+    color: #374151;
+}
+
+#claim-hint:empty {
+    display: none;
+}
+
+/* Vaatijan valintaikkuna */
+#claim-dialog {
+    max-width: min(28rem, calc(100vw - 2rem));
+    padding: 16px 20px;
+    border: 3px solid #92400e;
+    border-radius: 10px;
+    background: #ffffff;
+    color: #1f2937;
+}
+
+#claim-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.45);
+}
+
+#claim-dialog h2 {
+    margin: 0 0 10px;
+    font-size: 1.25em;
+}
+
+#claim-dialog label {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+
+#claim-dialog select {
+    font-size: 1em;
+    padding: 6px 8px;
+    min-width: 10rem;
+}
+
+#claim-result {
+    margin: 10px 0;
+    font-weight: 700;
+}
+
+.claim-dialog-buttons {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.claim-dialog-buttons button {
+    padding: 8px 16px;
+    font-weight: 700;
+    border-radius: 4px;
+    border: 2px solid #1f2937;
+    background: #ffffff;
+    color: #1f2937;
+    cursor: pointer;
+}
+
+.claim-dialog-buttons #claim-submit {
+    background: #92400e;
+    border-color: #92400e;
+    color: #ffffff;
+}
+
+#claim-dialog button:focus,
+#claim-dialog select:focus {
+    outline: 3px solid #005fcc;
+    outline-offset: 2px;
+}
+
+@media (max-width: 576px) {
+    #claim-controls,
+    .claim-dialog-buttons {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+/* Windowsin suuri kontrasti: taustavärit katoavat, joten tila näkyy
+   viivatyylinä ja järjestelmän harmaana tekstinä. */
+@media (forced-colors: active) {
+    #claim-button[aria-disabled="true"],
+    #dd-review-controls button[aria-disabled="true"],
+    #dd-review-controls #dd-next-button[aria-disabled="true"] {
+        color: GrayText;
+        border-color: GrayText;
+    }
+
+    .position-area.is-claim-shown {
+        border-color: CanvasText !important;
+    }
+
+    #claim-area,
+    #claim-dialog {
+        border-color: CanvasText;
+    }
 }
 
 /* =================== BIDDING AREA - PLAY-AREAN SISÄLLÄ =================== */

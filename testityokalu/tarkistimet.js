@@ -660,8 +660,18 @@
         });
 
         if (deal.outcome === 'end') {
-            if (played.length !== 52) add('cards', `Jaossa pelattiin ${played.length} korttia, pitäisi olla 52`);
-            tricksOut.complete = played.length === 52;
+            // Hyväksytty vaatimus (claim) päättää jaon ennen 52 korttia: loput
+            // tikit tulevat vaatimuksesta (ks. suunnitelmat/claim.html).
+            const over = allEvents(creatorEvents, 'gameOver')[0];
+            const claim = over && over.data ? over.data.claim : null;
+            const expected = claim ? 52 - 4 * claim.remaining : 52;
+            if (played.length !== expected) add('cards', `Jaossa pelattiin ${played.length} korttia, pitäisi olla ${expected}`);
+            tricksOut.complete = played.length === expected;
+            if (claim && tricksOut.complete) {
+                const declarerSide = sideOf(contractInfo.declarer);
+                tricksOut[declarerSide] += claim.tricks;
+                tricksOut[declarerSide === 'ns' ? 'ew' : 'ns'] += claim.remaining - claim.tricks;
+            }
         }
 
         // Ohjausoikeus: jokaisen kortin lähetti oikea pelaaja (13. tikki

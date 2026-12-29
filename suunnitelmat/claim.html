@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Claim eli tikkien vaatiminen bridgessä – suunnitelma</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f6f8f6;
+  --surface: #ffffff;
+  --ink: #16211b;
+  --muted: #465a4f;
+  --felt: #1d5a3d;
+  --felt-soft: #e3eee7;
+  --suit-red: #a8221a;
+  --rule: #c5d2c9;
+  --code-bg: #eef2ef;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1612; --surface: #16201a; --ink: #e7eee9; --muted: #a9bbb0;
+    --felt: #79c9a0; --felt-soft: #1c2d23; --suit-red: #ff8f85; --rule: #2f4337; --code-bg: #1b2820;
+  }
+  :root:not([data-theme="light"]) header.page { color: #0f1612; }
+}
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font-family: "Atkinson Hyperlegible", "Segoe UI", Verdana, Arial, sans-serif;
+  font-size: 1.125rem; line-height: 1.6;
+}
+.skip { position: absolute; left: -9999px; top: 0; background: var(--felt); color: var(--bg); padding: .5rem 1rem; }
+.skip:focus { left: 1rem; top: 1rem; }
+header.page { background: var(--felt); color: #fff; padding: 2.5rem 1.25rem 2rem; }
+header.page .inner, main { max-width: 46rem; margin: 0 auto; }
+header.page h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); line-height: 1.15; margin: 0 0 .75rem; }
+header.page p { margin: 0; font-size: 1.15rem; max-width: 38rem; }
+main { padding: 1.5rem 1.25rem 4rem; }
+h2 { font-size: 1.6rem; line-height: 1.25; margin: 3rem 0 1rem; padding-top: 1rem; border-top: 3px solid var(--felt); }
+h3 { font-size: 1.25rem; margin: 2rem 0 .5rem; }
+p, li { max-width: 40rem; }
+a { color: var(--felt); text-underline-offset: 3px; }
+a:focus-visible { outline: 3px solid var(--suit-red); outline-offset: 3px; }
+.verdict { background: var(--surface); border-left: 6px solid var(--suit-red); padding: 1rem 1.25rem; margin: 1.5rem 0; }
+.verdict p { margin: .5rem 0; }
+nav.toc { background: var(--felt-soft); padding: 1rem 1.25rem; margin-top: 1.5rem; }
+nav.toc h2 { border: 0; margin: 0 0 .5rem; padding: 0; font-size: 1.2rem; }
+nav.toc ol { margin: 0; padding-left: 1.4rem; }
+ol.steps > li { margin-bottom: 1rem; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; min-width: 32rem; width: 100%; background: var(--surface); }
+caption { text-align: left; font-weight: 700; padding: .5rem 0; }
+th, td { border: 1px solid var(--rule); padding: .5rem .75rem; vertical-align: top; text-align: left; }
+thead th { background: var(--felt-soft); }
+code, kbd { font-family: Consolas, "Courier New", monospace; font-size: .95em; background: var(--code-bg); padding: .05em .3em; }
+pre { background: var(--code-bg); padding: 1rem; overflow-x: auto; font-size: .95rem; line-height: 1.45; border-left: 4px solid var(--felt); }
+pre code { background: none; padding: 0; }
+.phase { background: var(--surface); border: 1px solid var(--rule); padding: .25rem 1.25rem 1rem; margin: 1.5rem 0; }
+.phase h3 { margin-top: 1rem; }
+.done-when { color: var(--muted); font-style: italic; }
+footer { color: var(--muted); max-width: 46rem; margin: 0 auto; padding: 0 1.25rem 3rem; }
+</style>
+</head>
+<body>
+<a class="skip" href="#sisalto">Siirry sisältöön</a>
+
+<header class="page">
+  <div class="inner">
+    <h1>Claim eli tikkien vaatiminen</h1>
+    <p>Suunnitelma siitä, miten pelinviejä voi bridgessä vaatia loput tikit (tai osan niistä) ilman, että jakoa pelataan loppuun. Koodia ei ole vielä muutettu.</p>
+  </div>
+</header>
+
+<main id="sisalto">
+
+<div class="verdict">
+  <p><strong>Tilanne 29.12.2026: toteutettu.</strong> Palvelin (<code>server.js</code>, <code>lib/claim.js</code>, <code>lib/robot.js</code>, <code>lib/bridge_solver_wasm.js</code>, <code>lib/pbn.js</code>), selain (<code>public/index.html</code>, <code>public/css/multiplayer.css</code>), ohjeet (ohjeikkuna, <code>userguide.html</code>) ja testityökalu (simulaattori hyväksyy robotin vaatimuksen, tarkistin hyväksyy vaatimuksella päättyneen jaon). Testit: <code>lib/claim.test.js</code>, <code>lib/claim-socket.test.js</code>, <code>lib/pbn.test.js</code>. Avoimet kysymykset ratkaistiin suositusten mukaan (ks. kohta 12). Selaimessa ei vielä kokeiltu.</p>
+  <p><strong>Ehdotus lyhyesti:</strong> pelinviejä painaa <kbd>Alt</kbd>+<kbd>K</kbd> (tai <kbd>G</kbd> <kbd>K</kbd>) tai painiketta <em>Claim</em> ja valitsee, montako jäljellä olevista tikeistä hänen puolensa saa. Peli pysähtyy, ja puolustajat hyväksyvät tai hylkäävät vaatimuksen.</p>
+  <p><strong>Robottipuolustaja</strong> päättää heti double dummy -ratkaisijalla: se hyväksyy, jos pelinviejä saa vaaditut tikit parhaalla pelillä kaikkea puolustusta vastaan. <strong>Ihmispuolustaja</strong> näkee pelinviejän käden ja päättää itse. Vaatimus hyväksytään vain, jos kumpikin puolustaja hyväksyy.</p>
+  <p>Hyväksytty vaatimus päättää jaon heti: tikit lasketaan, pisteet, double dummy -vertailu, harjoituksen tulos ja tallennus toimivat kuten loppuun pelatussa jaossa. Hylätyn vaatimuksen jälkeen peli jatkuu siitä, mihin se jäi.</p>
+  <p><strong>Robottipelinviejä</strong> vaatii itse loput tikit tai luovuttaa ne, kun tulos ei voi enää muuttua. Tämä nopeuttaa peliä, kun ihmiset puolustavat robotteja vastaan.</p>
+</div>
+
+<nav class="toc" aria-labelledby="toc-otsikko">
+  <h2 id="toc-otsikko">Sisältö</h2>
+  <ol>
+    <li><a href="#mika">Mikä claim on</a></li>
+    <li><a href="#nykytila">Nykytila koodissa</a></li>
+    <li><a href="#kulku">Vaatimuksen kulku</a></li>
+    <li><a href="#saannot">Kuka, milloin ja kuinka monta</a></li>
+    <li><a href="#robotit">Robotit: puolustajina ja pelinviejänä</a></li>
+    <li><a href="#ihmiset">Ihmispuolustajat</a></li>
+    <li><a href="#esteettomyys">Näppäimet, ikkunat ja ilmoitukset</a></li>
+    <li><a href="#palvelin">Palvelimen muutokset</a></li>
+    <li><a href="#tulos">Tulos, pisteet ja tallennus</a></li>
+    <li><a href="#erikois">Erikoistilanteet</a></li>
+    <li><a href="#toteutus">Toteutus vaiheittain</a></li>
+    <li><a href="#avoimet">Avoimet kysymykset</a></li>
+  </ol>
+</nav>
+
+<h2 id="mika">1. Mikä claim on</h2>
+<p>Bridgen säännöissä (lait 68–71) pelaaja voi lopettaa pelin ilmoittamalla, montako jäljellä olevista tikeistä hänen puolensa saa. Kun kortit ovat selvät, loppujen tikkien pelaaminen on pelkkää ajanhukkaa: esimerkiksi pelinviejällä on viisi korkeaa valttia ja vastustajilla ei yhtään.</p>
+<ul>
+  <li><strong>Claim</strong> = vaadin <em>N</em> jäljellä olevista tikeistä. Loput saa vastapuoli.</li>
+  <li><strong>Luovutus</strong> (concession) on sama asia toisin päin. Kun pelinviejä vaatii 0 tikkiä, hän luovuttaa kaikki loput.</li>
+  <li>Kasvokkain pelaaja näyttää korttinsa ja kertoo pelisuunnitelmansa. Jos vastustaja ei hyväksy, kutsutaan kilpailunjohtaja.</li>
+  <li>Verkkobridgessä (esim. BBO) vastustajat näkevät vaatimuksen tehneen käden ja hyväksyvät tai hylkäävät. Hylkäyksen jälkeen peli jatkuu. Tässä suunnitelmassa toimitaan samoin, koska kilpailunjohtajaa ei ole.</li>
+</ul>
+<p>Hyöty on suurin silloin, kun pelataan robotteja vastaan, erityisesti <strong>pelinviennin harjoituksessa</strong>: robotit näkevät kaikki kortit ja voivat tarkistaa vaatimuksen heti.</p>
+
+<h2 id="nykytila">2. Nykytila koodissa</h2>
+<div class="table-wrap">
+<table>
+  <caption>Kohdat, joihin claim liittyy</caption>
+  <thead><tr><th scope="col">Kohta</th><th scope="col">Mitä tekee nyt</th><th scope="col">Merkitys claimille</th></tr></thead>
+  <tbody>
+    <tr><td><code>playCard</code>, <code>processCardPlay</code> (server.js)</td><td>Tarkistaa vuoron ja ohjaajan, lisää kortin tikkiin.</td><td>Kortin pelaaminen estetään, kun vaatimus on auki.</td></tr>
+    <tr><td><code>currentController</code>, <code>getEffectiveController</code></td><td>Kertoo, kuka päättää kortista. Ihmislepääjä ohjaa robottipelinviejän kättä.</td><td>Sama sääntö kertoo, kuka saa vaatia: pelinviejäpuolen ohjaaja.</td></tr>
+    <tr><td><code>processTrick</code>, <code>autoPlayLastTrick</code></td><td>Laskee tikit, 13 tikin jälkeen kutsuu <code>endGame</code>.</td><td>Hyväksytty vaatimus täydentää tikit ja kutsuu <code>endGame</code> suoraan.</td></tr>
+    <tr><td><code>maybeTriggerRobot</code>, <code>runRobotTurn</code></td><td>Ajastaa robotin siirron ja tarkistaa jakokerran (<code>dealEpoch</code>).</td><td>Robotti ei pelaa, kun vaatimus on auki.</td></tr>
+    <tr><td><code>endGame</code></td><td>Laskee tuloksen, pisteet, double dummy -vertailun ja harjoituksen tuloksen tikeistä.</td><td>Toimii sellaisenaan, kun tikit on täydennetty. Ilmoitukseen lisätään tieto vaatimuksesta.</td></tr>
+    <tr><td><code>recordFinishedDeal</code>, <code>lib/pbn.js</code></td><td>Tallentaa jaon ja pelatut kortit PBN-muodossa.</td><td>Pelattuja kortteja on alle 52. PBN:ään merkitään keskeytetty pelaaminen.</td></tr>
+    <tr><td><code>lib/bridge_solver_wasm.js</code></td><td><code>bestCard</code> laskee parhaan kortin mistä tahansa pelin kohdasta.</td><td>Sama laskenta (<code>dd_play_node</code>) kertoo, montako tikkiä pelinviejäpuoli saa nykyisestä tilanteesta.</td></tr>
+    <tr><td><code>gameReconnectPayload</code>, <code>filterGameState</code></td><td>Palauttaa pelitilan uudelleen yhdistäneelle pelaajalle ja piilottaa muiden kädet.</td><td>Avoin vaatimus pitää palauttaa, ja pelinviejän käsi näytetään vain puolustajille.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="kulku">3. Vaatimuksen kulku</h2>
+<ol class="steps">
+  <li><strong>Pelinviejä avaa vaatimuksen.</strong> <kbd>Alt</kbd>+<kbd>K</kbd>, <kbd>G</kbd> <kbd>K</kbd> tai painike <em>Claim</em> avaa ikkunan: "Claim how many of the remaining 5 tricks?" Valmiina on kaikki jäljellä olevat. Ikkuna kertoo tuloksen ennen lähettämistä, esim. "You would take 10 tricks in total: 4 Spades made exactly."</li>
+  <li><strong>Peli pysähtyy.</strong> Palvelin tallentaa vaatimuksen ja ilmoittaa kaikille: "South claims 4 of the remaining 5 tricks." Kortteja ei voi pelata, eivätkä robotit pelaa.</li>
+  <li><strong>Puolustajat vastaavat.</strong> Vaatimus näkyy kaikille pöydän keskellä vaatimuspaneelina, ja vuoromerkintä pysähtyy. Robotti vastaa heti. Ihmispuolustaja näkee pelinviejän käden pöydällä, ja paneelissa on painikkeet <em>Accept</em> ja <em>Reject</em>.</li>
+  <li><strong>Hyväksytty</strong> (kumpikin puolustaja hyväksyi): tikit lasketaan ja jako päättyy. "Claim accepted. 4 Spades made exactly, South-North 10 tricks."</li>
+  <li><strong>Hylätty</strong> (yksikin puolustaja hylkäsi): "West rejected the claim. Play continues. South to play." Peli jatkuu, ja robotin vuoro ajastetaan uudelleen.</li>
+  <li><strong>Peruttu:</strong> pelinviejä voi perua vaatimuksensa, kunnes kaikki ovat vastanneet (<em>Withdraw claim</em> tai <kbd>Esc</kbd> odotuksen aikana).</li>
+</ol>
+
+<h2 id="saannot">4. Kuka, milloin ja kuinka monta</h2>
+<h3>Kuka saa vaatia</h3>
+<ul>
+  <li><strong>Pelinviejäpuolen ohjaaja:</strong> ihmispelinviejä, tai ihmislepääjä, joka ohjaa robottipelinviejää (<code>getEffectiveController</code>).</li>
+  <li><strong>Ei lepääjä</strong> silloin, kun pelinviejä on ihminen. Säännöissäkään lepääjä ei saa vaatia.</li>
+  <li><strong>Ei puolustaja</strong> ensimmäisessä versiossa. Puolustajan vaatimus tai luovutus on <a href="#avoimet">avoin kysymys</a>.</li>
+  <li><strong>Ei kibitsoija.</strong> Kibitsoija kuulee vaatimuksen ja vastaukset.</li>
+  <li><strong>Robottipelinviejä</strong> vaatii vain silloin, kun tulos ei voi enää muuttua (ks. <a href="#robottivaatii">Robottipelinviejän vaatimus</a>).</li>
+</ul>
+<h3>Milloin</h3>
+<ul>
+  <li>Vain pelivaiheessa (<code>gamePhase === 'play'</code>), aikaisintaan avauslähdön jälkeen. Ennen lähtöä vaatiminen olisi lähinnä arvailua, ja lepääjän kädenkin pitää olla näkyvissä.</li>
+  <li><strong>Vain tikkien välissä</strong>, kun pöydällä ei ole yhtään kesken olevan tikin korttia (<code>currentTrick</code> tyhjä). Lähtövuoro voi olla kummalla puolella tahansa. Kesken tikin painettuna: "You can claim when the trick is complete."</li>
+  <li>Ei silloin, kun tikkiä ratkaistaan (<code>trickLocked</code>). Tällöin ilmoitetaan "Please wait until the trick is complete."</li>
+  <li>Kun jäljellä on vähintään 2 tikkiä. Viimeinen tikki pelataan jo automaattisesti.</li>
+  <li>Hylätyn vaatimuksen jälkeen uuden saa tehdä vasta, kun yksi tikki on pelattu loppuun. Tämä estää vaatimusten tulvan.</li>
+</ul>
+<h3>Kuinka monta</h3>
+<p>0–<em>M</em>, missä <em>M</em> on jäljellä olevat tikit (13 − pelatut tikit). Luku tarkoittaa pelinviejäpuolen tikkejä <strong>jäljellä olevista</strong>, ei koko jaon tikkejä. Ikkuna kertoo aina myös kokonaismäärän ja sopimuksen tuloksen, ettei näitä sekoiteta.</p>
+
+<h2 id="robotit">5. Robotit: puolustajina ja pelinviejänä</h2>
+<h3>Robottipuolustaja</h3>
+<p>Robotti hyväksyy vaatimuksen, jos <strong>double dummy -tulos nykyisestä tilanteesta</strong> on vähintään vaadittu määrä. Toisin sanoen pelinviejä saa vaaditut tikit parhaalla pelillä kaikkea puolustusta vastaan. Robotti hylkää vaatimuksen, jos puolustus saa parhaalla pelillä enemmän tikkejä kuin pelinviejä niille jätti.</p>
+<h3>Uusi ratkaisijafunktio</h3>
+<pre><code>// lib/bridge_solver_wasm.js – luonnos
+// Pelinviejäpuolen tikit jäljellä olevista, molemmat puolet pelaavat parhaiten.
+async function remainingDeclarerTricks({ hands, trump, declarer, leader,
+                                         playedCards, legalCards }) { ... }</code></pre>
+<ul>
+  <li>Käytetään samaa <code>dd_play_node</code>-kutsua kuin <code>bestCard</code>: vuorossa olevan pelaajan vaihtoehdoista halvin (<code>cost === 0</code>) antaa tilanteen double dummy -arvon.</li>
+  <li><code>tricks</code>-kentän merkitys (koko jaon tikit vai jäljellä olevat, pelinviejäpuolen vai vuorossa olevan) <strong>tarkistetaan testillä</strong> ennen käyttöä: lasketaan sama tilanne <code>optimalLine</code>-funktiolla ja verrataan.</li>
+  <li>Laskettu arvo vähennetään jo pelinviejäpuolelle tulleista tikeistä, jolloin saadaan jäljellä olevien tikkien määrä. Koska vaatimus tehdään aina tikkien välissä, kesken olevaa tikkiä ei tarvitse ottaa huomioon.</li>
+  <li>Jos ratkaisija epäonnistuu, robotti <strong>hylkää</strong> vaatimuksen ja peli jatkuu ("The robots could not check the claim. Play continues."). Peli ei koskaan jää jumiin.</li>
+  <li>Kun molemmat puolustajat ovat robotteja, lasketaan kerran, ja kumpikin vastaa samoin.</li>
+</ul>
+<h3>Rajoitus</h3>
+<p>Double dummy -tarkistus on lepsumpi kuin säännöt. Jos vaatimus vaatii esimerkiksi onnistuvan maahuijauksen, robotti hyväksyy sen, koska kortit näkevä pelinviejä löytäisi oikean pelitavan. Kasvokkain kilpailunjohtaja ratkaisisi epäselvät kohdat vaatijaa vastaan. Tämä on hyväksyttävä hinta yksinkertaisuudesta. Pelinviennin harjoituksessa asiasta voisi kertoa ohjeessa: "Robots accept a claim if the tricks can be made with the best play."</p>
+
+<h3 id="robottivaatii">Robottipelinviejän vaatimus</h3>
+<p>Robottipelinviejäkin voi vaatia, ja se nopeuttaa peliä. Kortit näkevä robotti tietää tuloksen jo ensimmäisestä tikistä alkaen. Jos se vaatisi aina heti, puolustajat eivät pääsisi pelaamaan lainkaan. Siksi robotti vaatii <strong>vain, kun tulos ei voi enää muuttua</strong>:</p>
+<ul>
+  <li><strong>Loput tikit itselle:</strong> pelinviejäpuoli saa parhaalla puolustuksellakin kaikki jäljellä olevat tikit. Puolustajien valinnoilla ei ole merkitystä, joten robotti vaatii loput.</li>
+  <li><strong>Luovutus:</strong> pelinviejäpuoli ei saa enää yhtään tikkiä. Robotti luovuttaa loput.</li>
+  <li><strong>Ei välitapauksissa:</strong> esimerkiksi kun robotti saisi 3 tikkiä viidestä, se ei vaadi, koska puolustajien virheet voisivat vielä antaa sille lisää. Jako pelataan loppuun.</li>
+</ul>
+<p>Näissä kahdessa tilanteessa vaatimus on aina oikein. Ihmiselle ratkaisu ei silti aina ole itsestään selvä, koska taustalla voi olla esimerkiksi puristus.</p>
+<h4>Toteutus</h4>
+<ul>
+  <li><strong>Milloin tarkistetaan:</strong> robotin vuorolla tikin alussa (<code>currentTrick</code> tyhjä), kun pelinviejäpuoli on lähdössä ja jäljellä on vähintään 2 tikkiä. Aikaisintaan toisen tikin alussa, koska avauslähdön tekee puolustaja. Kun puolustus on lähdössä, robotti ei tarkista vaan odottaa seuraavaa tikkiä, jonka pelinviejäpuoli aloittaa.</li>
+  <li><strong>Esto:</strong> <code>gameState.robotClaimRejected = true</code> hylkäyksen jälkeen. Kenttä nollautuu itsestään uudessa jaossa, koska <code>gameState</code> luodaan alusta.</li>
+  <li><strong>Ei lisälaskentaa:</strong> <code>decideRobotCard</code> saa ratkaisijalta jo kaikkien laillisten korttien tulokset (<code>bestCard</code>). Halvimman vaihtoehdon tikkimäärästä nähdään suoraan, saako pelinviejäpuoli kaikki loput tai ei yhtään. <code>bestCard</code> palauttaa sen kentässä <code>tricks</code>, ja <code>runRobotTurn</code> tekee vaatimuksen kortin pelaamisen sijaan.</li>
+  <li><strong>Puolustajien vastaus:</strong> ihmispuolustajat näkevät saman vaatimuspaneelin kuin pelinviejän vaatimuksessa ja pelinviejän käden pöydällä. Robottipuolustajat hyväksyvät heti, koska vaatimus on aina oikein.</li>
+  <li><strong>Jos ihminen hylkää,</strong> robotti pelaa jaon loppuun, ja tulos on sama. Robotti ei vaadi uudelleen samassa jaossa, jottei hylkääjältä kysytä samaa joka tikillä.</li>
+  <li><strong>Ilmoitus:</strong> "North (robot) claims the remaining 4 tricks." tai "North (robot) concedes the remaining 4 tricks."</li>
+  <li><strong>Pelkät robotit:</strong> jos kumpikin puolustaja on robotti, vaatimus hyväksytään heti. Tällöin myös pöytä, jossa on pelkkiä robotteja, pääsee nopeammin seuraavaan jakoon.</li>
+</ul>
+<p><strong>Missä tilanteissa tästä on hyötyä:</strong> pelinviejä ja lepääjä ovat robotteja, ja ainakin toinen puolustaja on ihminen. Jos lepääjä on ihminen, hän ohjaa jo nyt robottipelinviejää (<code>getEffectiveController</code>) ja voi vaatia itse.</p>
+
+<h2 id="ihmiset">6. Ihmispuolustajat</h2>
+<ul>
+  <li>Vaatimuksen tultua palvelin lähettää <strong>pelinviejän käden vain puolustajille</strong> (uusi tapahtuma <code>claimHandRevealed</code>, samaan tapaan kuin <code>declarerHandRevealed</code>). Lepääjän käsi on jo näkyvissä. Kibitsoijat näkevät kaikki kädet muutenkin.</li>
+  <li>Puolustaja lukee pelinviejän käden samoilla näppäimillä kuin double dummy -katselussa: vasen pelaaja <kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>5</kbd>, oikea <kbd>Alt</kbd>+<kbd>7</kbd>–<kbd>0</kbd> ja <kbd>6</kbd>, ja samat G:n kanssa. Näkevä puolustaja näkee käden pöydällä korttikuvina ja paneelissa tekstinä (ks. <a href="#esteettomyys">kohta 7</a>).</li>
+  <li>Vaatimuspaneelissa on <em>Accept</em> ja <em>Reject</em>. Vastaus lähtee palvelimelle, ja muille ilmoitetaan: "East accepted. Waiting for West."</li>
+  <li>Kun yksi puolustaja on ihminen ja toinen robotti, kummankin pitää hyväksyä. Robotin vastaus kerrotaan heti.</li>
+  <li><strong>Hylkäyksen jälkeen</strong> puolustajat ovat nähneet pelinviejän käden, kuten BBO:ssa. Käsi poistetaan ruudulta, mutta tieto on jo saatu. Tämä mainitaan ohjeessa.</li>
+  <li>Aikarajaa ei ole (WCAG 2.2.1). Pelinviejä voi perua vaatimuksen, jos vastausta ei kuulu.</li>
+</ul>
+
+<h2 id="esteettomyys">7. Näppäimet, ikkunat ja ilmoitukset</h2>
+<h3>Näppäimet</h3>
+<div class="table-wrap">
+<table>
+  <caption>Uudet näppäimet</caption>
+  <thead><tr><th scope="col">Näppäin</th><th scope="col">Kuka</th><th scope="col">Toiminto</th></tr></thead>
+  <tbody>
+    <tr><td><kbd>Alt</kbd>+<kbd>K</kbd> tai <kbd>G</kbd> <kbd>K</kbd></td><td>Pelinviejäpuolen ohjaaja</td><td>Avaa vaatimusikkunan. Odotuksen aikana kertoo vaatimuksen tilan ("Waiting for West").</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>K</kbd> tai <kbd>G</kbd> <kbd>K</kbd></td><td>Puolustaja, kibitsoija</td><td>Lukee avoimen vaatimuksen uudelleen, tai "No claim."</td></tr>
+    <tr><td>Nuolet ylös/alas</td><td>Vaatimusikkunassa</td><td>Tikkimäärän valinta (<code>&lt;select&gt;</code>), ruudunlukija lukee valinnan ja tuloksen.</td></tr>
+    <tr><td><kbd>Enter</kbd></td><td>Vaatimusikkunassa</td><td>Lähetä vaatimus.</td></tr>
+    <tr><td><kbd>Esc</kbd> tai <kbd>Backspace</kbd></td><td>Vaatimusikkunassa / odotuksen aikana</td><td>Sulje ikkuna lähettämättä / peru lähetetty vaatimus.</td></tr>
+    <tr><td><kbd>Alt</kbd>+<kbd>1</kbd>–<kbd>0</kbd> (myös G)</td><td>Puolustaja vaatimuksen aikana</td><td>Pelinviejän käsi maittain tai kokonaan.</td></tr>
+  </tbody>
+</table>
+</div>
+<p><kbd>Alt</kbd>+<kbd>K</kbd> on bridgessä vapaana (myös kibitsoijalla ja double dummy -katselussa). Pelkkä <kbd>K</kbd> on kuningas kortin valinnassa, joten Alt tai G tarvitaan. Komentokirjain G (<code>public/korttipelit/komento.js</code>) toimii ilman muutoksia, kun Alt+K on lisätty.</p>
+
+<h3>Ikkuna ja vaatimuspaneeli</h3>
+<ul>
+  <li><strong>Vaatijan ikkuna</strong> on natiivi <code>&lt;dialog&gt;</code> ja <code>showModal()</code>, kuten korttipelien vahvistusikkunassa. Siinä on otsikko "Claim", valinta "Tricks for your side of the remaining 5" (oletus kaikki), näkyvä tulosrivi (<code>aria-live="polite"</code>) sekä painikkeet <em>Claim</em> ja <em>Cancel</em>. Kohdistus menee valintaan ja palaa sulkemisen jälkeen sinne, missä se oli. Ikkuna on pieni, joten se voi peittää pöydän hetkeksi.</li>
+  <li><strong>Lähettämisen jälkeen vaatimus näkyy pöydän keskellä vaatimuspaneelina</strong> (<code>#claim-area</code>), samaan paikkaan ja samalla tavalla kuin double dummy -katselu (<code>#dd-review-area</code>). Paikka on aina vapaana, koska vaatimus tehdään vain tikkien välissä, jolloin tikkialue on tyhjä. Paneeli näkyy kaikille: vaatijalle, lepääjälle, puolustajille ja kibitsoijille.
+    <ul>
+      <li>Otsikko "Claim by South" ja teksti "South claims 4 of the remaining 5 tricks: 10 tricks in total, 4 Spades made exactly."</li>
+      <li>Vastausten tila jokaiselle puolustajalle omalla rivillään, tekstinä eikä pelkkänä värinä: "East: accepted", "West: waiting", "West (robot): rejected".</li>
+      <li><strong>Puolustajalle</strong> painikkeet <em>Accept</em> ja <em>Reject</em>. <strong>Vaatijalle</strong> painike <em>Withdraw claim</em>. Muille pelkkä tila.</li>
+      <li>Paneeli ei ole modaalinen. Puolustaja näkee koko pöydän (oman kätensä, lepääjän ja pelinviejän käden) samaan aikaan kuin vaatimuksen, mikä on vaatimuksen arvioinnin kannalta olennaista. Modaali-ikkunan tausta peittäisi juuri ne kortit, joita arvioidaan.</li>
+      <li>Kun vaatimus tulee, puolustajan kohdistus siirtyy paneelin otsikkoon (<code>tabindex="-1"</code>), ei painikkeeseen, jottei vahingossa painettu Enter hyväksy. Muiden kohdistusta ei siirretä.</li>
+    </ul>
+  </li>
+  <li><strong>Pelinviejän käsi näytetään puolustajille pöydällä omalla paikallaan</strong> korttikuvina, samaan tapaan kuin lepääjän käsi. Käden otsikkoon tulee merkintä "shown for the claim", ja kehys on erotettava sekä lepääjän katkoviivakehyksestä että vuoron sinisestä kehyksestä (esim. pistekatkoviiva ja oma värinsä). Paneelissa on lisäksi sama käsi tekstinä maittain. Hylkäyksen tai perumisen jälkeen käsi poistuu pöydältä.</li>
+  <li><strong>Vuoromerkintä pysähtyy.</strong> Vaatimuksen ajan sininen vuorokehys ja "Turn"/"Your turn"-merkintä piilotetaan, koska kukaan ei voi pelata. Muuten näyttäisi siltä, että joku on vuorossa. Vuoromerkintä palaa hylkäyksen tai perumisen jälkeen.</li>
+  <li><strong>Hyväksynnän jälkeen</strong> paneeli sulkeutuu, ja jaon tulos näkyy kuten nyt. Tulostekstiin tulee "by claim" (esim. "Contract 4 Spades made exactly by claim.").</li>
+  <li><strong>Hylkäyksen tai perumisen jälkeen</strong> paneeli sulkeutuu, ja peli jatkuu.</li>
+  <li><strong>Pysyvä merkintä chattiin:</strong> vaatimus, vastaukset ja lopputulos kirjataan pelin chattiin järjestelmäviestinä (kuten pelaajan yhteyden katkeaminen nyt). Näin näkevä pelaaja, joka ei ehtinyt lukea paneelia, näkee jälkikäteen, mitä tapahtui.</li>
+  <li><strong>Robotin vaatimus</strong> näkyy samassa paneelissa: "Claim by North (robot)".</li>
+</ul>
+
+<h3>Tyylit</h3>
+<ul>
+  <li>Bridgessä ei ole valmista ikkunatyyliä (ohje on tavallinen <code>section</code>), joten vaatijan <code>&lt;dialog&gt;</code> ja vaatimuspaneeli saavat omat tyylinsä <code>multiplayer.css</code>-tiedostoon double dummy -katselun mallin mukaan: selvä reuna, riittävä täyte, sama kohdistuskehys (<code>3px solid #005fcc</code>) kuin katselun painikkeissa.</li>
+  <li><strong>Tumma tila:</strong> uudet tyylit myös <code>@media (prefers-color-scheme: dark)</code>-lohkoon, kuten muissa pelinäkymän osissa.</li>
+  <li><strong>Windowsin suuri kontrasti</strong> (<code>forced-colors: active</code>): tila ei saa riippua taustaväristä. Pois käytöstä oleva painike käyttää <code>GrayText</code>-väriä, ja kehysten ero näkyy viivatyylinä (katkoviiva, pistekatkoviiva).</li>
+  <li><strong>Liike:</strong> paneeli ilmestyy ilman animaatiota, tai animaatio poistetaan <code>prefers-reduced-motion</code>-asetuksella, kuten muualla.</li>
+  <li><strong>Kapea näyttö:</strong> paneelin painikkeet allekkain alle 576 px:n leveydellä, ja teksti rivittyy. Paneeli ei saa peittää omaa kättä, joka on näytön alareunassa.</li>
+</ul>
+  <li>Painike <em>Claim</em> lisätään <code>#game-controls</code>-alueelle. Se näkyy vain pelinviejäpuolen ohjaajalle pelivaiheessa. Odotuksen aikana painikkeen teksti on <em>Withdraw claim</em>, joten avoimen vaatimuksen erottaa ulkonäöstäkin.</li>
+  <li><strong>Kesken tikin painike on pois käytöstä myös näkyvästi.</strong> Nykyisillä <code>#game-controls</code>-painikkeilla ei ole <code>aria-disabled</code>-tyyliä (vain double dummy -katselun painikkeilla, <code>multiplayer.css</code>), joten tyyli lisätään:
+    <ul>
+      <li>Harmaa tausta, <strong>katkoviivareuna</strong> ja <code>cursor: not-allowed</code>, jotta tila ei näy pelkkänä värinä (WCAG 1.4.1). Tekstin kontrasti säilyy luettavana.</li>
+      <li>Painikkeen vieressä näkyvä selitys: "Claim is available between tricks." Se liitetään painikkeeseen <code>aria-describedby</code>-määrityksellä, jolloin ruudunlukija lukee saman.</li>
+      <li>Painike pysyy kohdistettavana (<code>aria-disabled</code>, ei <code>disabled</code>), jotta kohdistus ei katoa, kun tila vaihtuu tikin aikana. Painallus kesken tikin kertoo syyn: "You can claim when the trick is complete."</li>
+      <li>Tila vaihtuu jokaisessa tikissä (käytössä tikin alussa, pois ensimmäisen kortin jälkeen). Vaihtoa ei ilmoiteta ruudunlukijalle erikseen, jottei jokainen kortti tuota ylimääräistä puhetta.</li>
+    </ul>
+  </li>
+</ul>
+
+<h3>Ilmoitukset (englanniksi kuten muu bridge)</h3>
+<ul>
+  <li>"South claims 4 of the remaining 5 tricks."</li>
+  <li>"West (robot) accepted the claim." / "East rejected the claim."</li>
+  <li>"Claim accepted. Contract 4 Spades made exactly by claim. South-North got 10 tricks."</li>
+  <li>"Claim rejected. Play continues. West to play."</li>
+  <li>"South withdrew the claim. Play continues."</li>
+  <li>"You cannot claim now: the trick is being completed." / "Only the declarer can claim."</li>
+</ul>
+<p>Ilmoitukset menevät kiireellisinä (<code>announceUrgent</code>) vaatijalle ja puolustajille, muille tavallisessa jonossa.</p>
+
+<h2 id="palvelin">8. Palvelimen muutokset</h2>
+<h3>Uusi moduuli lib/claim.js</h3>
+<p>Säännöt omaan, testattavaan moduuliin, kuten <code>lib/dd-review</code> ja <code>lib/kibitz</code>:</p>
+<pre><code>canClaim(table, position)        // kuka, milloin; palauttaa virhetekstin tai null
+remainingTricks(gameState)       // 13 - totalTricks
+createClaim(table, position, n)  // { id, by, tricks, remaining, responses: { east: null, west: null } }
+respond(claim, position, accept) // 'pending' | 'accepted' | 'rejected'
+applyClaim(gameState, claim)     // täydentää tikit ns/ew, totalTricks = 13, tyhjentää tikin
+robotDecision(table, claim)      // async: ratkaisija -> true/false</code></pre>
+
+<h3>Uudet socket-tapahtumat</h3>
+<div class="table-wrap">
+<table>
+  <caption>Tapahtumat</caption>
+  <thead><tr><th scope="col">Suunta</th><th scope="col">Tapahtuma</th><th scope="col">Sisältö</th></tr></thead>
+  <tbody>
+    <tr><td>Selain → palvelin</td><td><code>makeClaim</code></td><td><code>{ tableCode, tricks }</code></td></tr>
+    <tr><td>Selain → palvelin</td><td><code>respondClaim</code></td><td><code>{ tableCode, claimId, accept }</code></td></tr>
+    <tr><td>Selain → palvelin</td><td><code>withdrawClaim</code></td><td><code>{ tableCode, claimId }</code></td></tr>
+    <tr><td>Palvelin → kaikki</td><td><code>claimMade</code></td><td><code>{ claimId, by, tricks, remaining, totalIfAccepted }</code></td></tr>
+    <tr><td>Palvelin → puolustajat</td><td><code>claimHandRevealed</code></td><td><code>{ claimId, position, cards }</code></td></tr>
+    <tr><td>Palvelin → kaikki</td><td><code>claimResponse</code></td><td><code>{ claimId, position, accept, robot }</code></td></tr>
+    <tr><td>Palvelin → kaikki</td><td><code>claimRejected</code> / <code>claimWithdrawn</code></td><td><code>{ claimId, currentPlayer }</code></td></tr>
+  </tbody>
+</table>
+</div>
+<p>Hyväksytty vaatimus ei tarvitse omaa tapahtumaa: <code>gameOver</code> saa kentän <code>claim: { by, tricks, remaining }</code>.</p>
+
+<h3>Muutokset olemassa olevaan koodiin</h3>
+<ul>
+  <li><code>gameState.claim</code>: avoin vaatimus tai <code>null</code>. <code>gameState.claimBlockedUntilTrick</code>: hylkäyksen jälkeinen esto.</li>
+  <li><code>playCard</code>: "A claim is in progress." kun <code>gameState.claim</code> on auki.</li>
+  <li><code>runRobotTurn</code> ja <code>maybeTriggerRobot</code>: ei siirtoa avoimen vaatimuksen aikana. Hylkäyksen ja perumisen jälkeen kutsutaan <code>maybeTriggerRobot(table)</code>.</li>
+  <li>Robotin vastaus <code>await</code>-kutsun jälkeen: tarkistetaan <code>dealEpoch</code> ja <code>claim.id</code>, koska vaatimus on voitu perua tai jako vaihtaa sillä välin.</li>
+  <li>Hyväksyntä: <code>applyClaim</code> → <code>endGame(table)</code>. Pöydällä ei ole kortteja, joten <code>playedCards</code> sisältää vain kokonaisia tikkejä.</li>
+  <li><code>filterGameState</code> ja <code>gameReconnectPayload</code>: avoin vaatimus mukaan. Puolustajalle myös pelinviejän käsi, muille ei.</li>
+  <li><code>handleDisconnect</code>: jos vaatija lähtee, vaatimus perutaan. Jos puolustajan paikka siirtyy robotille, robotti vastaa. Jos paikka odottaa paluuta, vaatimus odottaa.</li>
+  <li>Uusi jako, jaon uusinta ja pöydän poisto nollaavat vaatimuksen (uusi <code>gameState</code>, <code>dealEpoch</code> kasvaa).</li>
+  <li>Kibitsoijat saavat <code>claimMade</code>-, <code>claimResponse</code>- ja <code>gameOver</code>-tapahtumat kuten muutkin (<code>sendToTablePlayers</code>).</li>
+</ul>
+
+<h2 id="tulos">9. Tulos, pisteet ja tallennus</h2>
+<ul>
+  <li><strong>Pisteet:</strong> <code>endGame</code> laskee pisteet tikeistä, joten bridgen, minibridgen ja jaon uusinnan säännöt toimivat sellaisinaan.</li>
+  <li><strong>Pelinviennin harjoitus:</strong> tulos (tehty tai ei) lasketaan samoin. Claim sopii harjoitukseen erityisen hyvin.</li>
+  <li><strong>Double dummy -vertailu</strong> ja <strong>Show Double Dummy</strong> lasketaan alkuperäisistä käsistä, eikä niihin tarvita muutoksia. Katselussa tikkejä on aina 13.</li>
+  <li><strong>Tulosviesti:</strong> "Contract 4 Spades made exactly by claim." <code>gameOver.claim</code> kertoo selaimelle, montako tikkiä vaadittiin.</li>
+  <li><strong>Save deal (PBN):</strong> <code>[Result]</code> on kokonaismäärä vaatimuksen jälkeen. <code>[Play]</code>-osaan tulevat pelatut tikit, jotka ovat aina kokonaisia. Keskeytetty pelaaminen merkitään PBN-standardin mukaisesti (todennäköisesti <code>*</code>-rivi, tarkistetaan PBN 2.1 -määrittelystä). <code>recordFinishedDeal</code> saa kentän <code>claim</code>.</li>
+  <li><strong>Jakosetin lataus</strong> jättää pelatut kortit huomiotta jo nyt, joten vajaa <code>[Play]</code> ei haittaa.</li>
+</ul>
+
+<h2 id="erikois">10. Erikoistilanteet</h2>
+<div class="table-wrap">
+<table>
+  <caption>Erikoistilanteet ja ratkaisut</caption>
+  <thead><tr><th scope="col">Tilanne</th><th scope="col">Ratkaisu</th></tr></thead>
+  <tbody>
+    <tr><td>Vaatimusta yritetään kesken tikin</td><td>Ei sallittu: "You can claim when the trick is complete." Painike <em>Claim</em> on silloin <code>aria-disabled</code>.</td></tr>
+    <tr><td>Vaatija vaatii 0 tikkiä</td><td>Luovutus: kaikki loput puolustukselle. Puolustajien ei tarvitse hyväksyä luovutusta, vaan se hyväksytään heti.</td></tr>
+    <tr><td>Vaatija vaatii vähemmän kuin saisi</td><td>Robotti hyväksyy, koska puolustus saa vähintään niin monta tikkiä. Tikit ovat vaatijan oma ratkaisu.</td></tr>
+    <tr><td>Toinen puolustaja hyväksyy ja toinen hylkää</td><td>Hylätty. Muille kerrotaan, kuka hylkäsi.</td></tr>
+    <tr><td>Ihmispuolustaja hylkää oikean vaatimuksen</td><td>Peli jatkuu. Puolustajalla on siihen oikeus.</td></tr>
+    <tr><td>Vaatija katkaisee yhteyden</td><td>Vaatimus perutaan, ja peli jatkuu tavalliseen tapaan, kun hän palaa.</td></tr>
+    <tr><td>Vaatimus pelinviennin harjoituksessa</td><td>Puolustajat ovat aina robotteja, joten vastaus tulee heti.</td></tr>
+    <tr><td>Minibridge</td><td>Sama toiminta. Minibridgessä lepääjän käsi on jo alusta asti näkyvissä.</td></tr>
+    <tr><td>Testityökalu (testityokalu/simulaattori.js)</td><td>Ei vaikutusta, koska simulaattori ei vaadi. Myöhemmin siihen voi lisätä vaatimuksen tarkistimen.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 id="toteutus">11. Toteutus vaiheittain</h2>
+
+<div class="phase">
+<h3>Vaihe 1: Ratkaisija ja säännöt (palvelin, ei käyttöliittymää)</h3>
+<ul>
+  <li><code>remainingDeclarerTricks</code> tiedostoon <code>lib/bridge_solver_wasm.js</code>. Testi vertaa tulosta <code>optimalLine</code>-funktioon avauslähdön jälkeen ja eri kohdissa tikkien välissä.</li>
+  <li><code>lib/claim.js</code> ja <code>lib/claim.test.js</code>: kuka ja milloin, tikkien täydennys, vastausten yhdistäminen, luovutus, hylkäyksen jälkeinen esto.</li>
+</ul>
+<p class="done-when">Valmis, kun testit menevät läpi ja ratkaisijan arvo vastaa optimal line -tulosta.</p>
+</div>
+
+<div class="phase">
+<h3>Vaihe 2: Palvelimen kulku</h3>
+<ul>
+  <li>Socket-tapahtumat, pelin ja robottien pysäytys, robottien vastaus, <code>endGame</code>-kytkentä, uudelleenyhdistäminen ja yhteyden katkeaminen.</li>
+  <li><code>lib/claim-socket.test.js</code> (kuten <code>lib/kibitz.test.js</code>): pelinviejä ja kolme robottia, oikea vaatimus hyväksytään, väärä hylätään, peli jatkuu hylkäyksen jälkeen, tulos ja pisteet ovat oikein.</li>
+</ul>
+<p class="done-when">Valmis, kun koko kulku toimii testissä socket-asiakkailla.</p>
+</div>
+
+<div class="phase">
+<h3>Vaihe 3: Selain</h3>
+<ul>
+  <li>Painike <em>Claim</em> ja sen pois käytöstä -tyyli, vaatijan ikkuna, vaatimuspaneeli pöydän keskellä sekä <kbd>Alt</kbd>+<kbd>K</kbd> (G K toimii samalla).</li>
+  <li>Pelinviejän käsi pöydällä puolustajille omalla merkinnällään, vuoromerkinnän pysäytys ja merkinnät chattiin.</li>
+  <li>Tyylit: tumma tila, suuri kontrasti, kapea näyttö. Tarkistus ruudunkaappauksin kolmesta näkymästä: vaatija, puolustaja ja kibitsoija.</li>
+  <li>Pelinviejän käden lukeminen puolustajana vaatimuksen aikana.</li>
+  <li>Ilmoitukset sekä tilan palautus uudelleenyhdistämisessä.</li>
+</ul>
+<p class="done-when">Valmis, kun vaatimuksen voi tehdä ja siihen voi vastata pelkällä näppäimistöllä ruudunlukijan kanssa sekä kosketusnäytöllä.</p>
+</div>
+
+<div class="phase">
+<h3>Vaihe 4: PBN ja ohjeet</h3>
+<ul>
+  <li>PBN: <code>[Result]</code> ja keskeytetyn pelaamisen merkintä, testi <code>lib/pbn.test.js</code>-tiedostoon.</li>
+  <li>Ohjeikkuna (<code>allShortcuts</code>) ja <code>userguide.html</code>: uusi kohta "Claiming tricks".</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Vaihe 5: Robottipelinviejän vaatimus</h3>
+<ul>
+  <li><code>runRobotTurn</code>: tikin alussa tarkistus "kaikki loput tai ei yhtään" <code>bestCard</code>-funktion tuloksesta, ja kortin sijaan vaatimus.</li>
+  <li>Ei uutta vaatimusta samassa jaossa hylkäyksen jälkeen.</li>
+  <li>Testi <code>lib/robot-declarer.test.js</code>-tiedostoon: robotti vaatii loput, kun kaikki tikit ovat sen; luovuttaa, kun yhtään ei ole; ei vaadi välitapauksessa; hylkäyksen jälkeen pelaa loppuun.</li>
+</ul>
+<p class="done-when">Valmis, kun robotti vaatii vain varmoissa tilanteissa ja ihmispuolustaja voi hyväksyä tai hylätä vaatimuksen.</p>
+</div>
+
+<h2 id="avoimet">12. Päätökset ja avoimet kysymykset</h2>
+<h3>Päätetty</h3>
+<ul>
+  <li><strong>29.12.2026: vaatimus vain tikkien välissä.</strong> Kesken tikin vaatiminen (kuten BBO:ssa) jätetään pois, koska se on yksinkertaisempi toteuttaa: hyväksynnässä ei tarvitse käsitellä pöydällä olevia kortteja, PBN-tiedoston tikit ovat aina kokonaisia, ja robottipelinviejäkin tarkistaa vaatimuksen tikin alussa.</li>
+  <li><strong>29.12.2026: robottipelinviejän vaatimuksen ajoitus.</strong> Robotti tarkistaa vaatimuksen jokaisen sellaisen tikin alussa, jonka pelinviejäpuoli aloittaa, kun jäljellä on vähintään 2 tikkiä. Aikaisintaan tämä on toisen tikin alussa. Robotti vaatii kaikki loput tai luovuttaa kaikki, kun tulos ei voi enää muuttua. Lisäehtoa (esim. enintään 5 tikkiä jäljellä) ei tehdä.</li>
+  <li><strong>29.12.2026: hylkäyksen jälkeen robotti ei vaadi uudelleen samassa jaossa.</strong> Robotti pelaa jaon loppuun, ja tulos on sama kuin vaatimuksessa. Seuraavassa jaossa robotti voi taas vaatia.</li>
+  <li><strong>29.12.2026, toteutuksessa suositusten mukaan:</strong> puolustaja ei vaadi ensimmäisessä versiossa; luovutus (0 tikkiä) hyväksytään heti; hylkäyksen syy ("With the best play the defence can take N tricks") kerrotaan vain pelinviennin harjoituksessa; ihmispuolustaja hyväksyy myös robotin vaatimuksen; pelisuunnitelmaa ei kirjoiteta erikseen.</li>
+  <li><strong>Ratkaisijan <code>tricks</code>-arvo</strong> tarkistettiin: se on pelinviejäpuolen tikit koko jaosta (jo saadut mukaan lukien) tästä kohdasta parhaalla pelillä, vuorossa olijasta riippumatta. Testi vertaa sitä <code>optimalLine</code>-tulokseen.</li>
+  <li><strong>Huomio toteutuksesta:</strong> kun robottipuolustaja voitti tikin ja on lähdössä, tikkien väli kestää vain robotin miettimisajan (noin 1–2 s). Vaatimus onnistuu helpoimmin silloin, kun pelinviejäpuoli on lähdössä.</li>
+</ul>
+<h3>Avoimet</h3>
+<ol class="steps">
+  <li><strong>Saako puolustaja vaatia tai luovuttaa?</strong> Säännöt sallivat sen kenelle tahansa paitsi lepääjälle (laki 68). Puolustajaa koskee kuitenkin kaksi erityissääntöä:
+    <ul>
+      <li><strong>Partneri voi estää luovutuksen:</strong> jos puolustaja yrittää luovuttaa tikkejä ja partneri vastustaa heti, luovutusta ei ole tapahtunut (laki 68B2). Pelinviejän luovutusta partneri ei voi estää.</li>
+      <li><strong>Kortit paljastuvat partnerille:</strong> kun puolustaja näyttää korttinsa, partnerikin näkee ne. Jos vaatimus kiistetään ja peli jatkuu, partneri ei saa käyttää näkemäänsä tietoa (luvaton tieto, laki 16). Pelinviejällä ongelmaa ei ole, koska lepääjän kortit ovat jo pöydällä eikä lepääjä tee päätöksiä.</li>
+    </ul>
+    Siksi puolustaja vaatii käytännössä vain selvissä tilanteissa. Verkkobridgessä (esim. BBO) myös puolustaja voi vaatia, ja vastaajina ovat pelinviejä ja vaatijan oma partneri.
+    <p><strong>Suositus:</strong> ensimmäinen versio vain pelinviejälle, koska hyöty on suurin hänelle (robotteja vastaan ja pelinviennin harjoituksessa), ja partnerin vastaus ja luvaton tieto tekevät puolustajan vaatimuksesta monimutkaisemman. Rakenne kestää laajennuksen myöhemmin: vaatija on puolustaja, vastaajia ovat pelinviejäpuolen ohjaaja ja vaatijan partneri, ja robottipelinviejä tarkistaa vaatimuksen ratkaisijalla samoin kuin robottipuolustaja.</p></li>
+  <li><strong>Hyväksytäänkö luovutus (0 tikkiä) heti?</strong> Suositus kyllä, koska siitä hyötyy vain puolustus.</li>
+  <li><strong>Kerrotaanko harjoituksessa hylkäyksen syy</strong> (esim. "The defence can take 2 tricks")? Se auttaisi oppimaan, mutta paljastaa tietoa korteista. Suositus: vain harjoituksessa, ei tavallisessa pelissä.</li>
+  <li><strong>Pitääkö ihmispuolustajan hyväksyä robotin vaatimus?</strong> Robotin vaatimus on aina oikein, joten sen voisi hyväksyä automaattisesti. Suositus: hyväksyntä kysytään, jotta puolustaja ehtii nähdä, miksi tikit menivät, eikä jako katkea yllättäen kesken.</li>
+  <li><strong>Saako vaatija lisätä pelisuunnitelman</strong> (esim. "drawing trumps first")? Chat riittää ensimmäiseen versioon.</li>
+</ol>
+
+</main>
+
+<footer>
+  <p>Laadittu 29.12.2026. Perustuu tiedostoihin server.js, lib/robot.js, lib/bridge_solver_wasm.js, lib/pbn.js ja public/index.html.</p>
+</footer>
+</body>
+</html>

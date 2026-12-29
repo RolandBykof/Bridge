@@ -185,7 +185,7 @@ footer { color: var(--muted); max-width: 48rem; margin: 0 auto; padding: 0 1rem 
   <li>Myös palvelimen uudelleenkäynnistys poistaa kaikki pöydät. Näin käy esimerkiksi, kun IIS kierrättää sovelluksen tai kun uusi versio julkaistaan.</li>
   <li>Selain muistaa pelaajan tunnisteen (<code>hertta-session</code> localStoragessa). Tunniste kelpaa kuitenkin vain niin kauan kuin pöytä on muistissa.</li>
 </ul>
-<p>Pelin tila on onneksi yksinkertainen. Kaikki olennainen on <code>hertta/game.js</code>:n <code>Game</code>-oliossa: pelaajat, <code>score</code>, <code>round</code>, <code>dealer</code> ja <code>history</code>. Pöydän tiedot ovat <code>Table</code>-oliossa: jäsenet, istumajärjestys, luoja ja robottien nopeus.</p>
+<p>Pelin tila on onneksi yksinkertainen. Kaikki olennainen on <code>hertta/game.js</code>:n <code>Game</code>-oliossa: pelaajat, <code>score</code>, <code>round</code>, <code>dealer</code> ja <code>history</code>. Pöydän tiedot ovat <code>Table</code>-oliossa: jäsenet, istumajärjestys ja luoja.</p>
 
 <h2 id="kayttaja">Miltä tämä näyttää pelaajille</h2>
 
@@ -240,7 +240,6 @@ footer { color: var(--muted); max-width: 48rem; margin: 0 auto; padding: 0 1rem 
   "savedAt": "2026-10-10T18:42:00Z",
   "expiresAt": "2026-10-15T18:42:00Z",
   "creatorId": "a1…",
-  "robotSpeed": "normal",
   "members": [
     { "id": "a1…", "token": "t1…", "type": "human", "name": "Ville", "seat": 0 },
     { "id": "b2…", "token": "t2…", "type": "human", "name": "Anna",  "seat": 1 },
