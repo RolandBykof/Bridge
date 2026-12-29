@@ -2241,7 +2241,8 @@ async function runRobotTurn(table, expectedPhase, epoch) {
     if (table.gameState.claim || table.gameState.gamePhase !== 'play') return;
 
     // Robottipelinviejä vaatii tikin alussa loput tai luovuttaa ne, kun
-    // tulos ei voi enää muuttua (lib/claim.js robotClaimTricks).
+    // tulos ei voi enää muuttua, tai double dummy -tuloksensa, kun jäljellä on
+    // enintään 5 tikkiä (lib/claim.js robotClaimTricks).
     const gs = table.gameState;
     if (handToPlay === gs.declarer || handToPlay === gs.dummy) {
       const claimTricks = Claim.robotClaimTricks(gs, move.tricks);
@@ -2492,7 +2493,8 @@ function startClaim(table, claimant, tricks, byRobot) {
   revealClaimHand(table);
   const robots = Object.keys(claim.responses).filter(position => isRobotSeat(table, position));
   if (robots.length === 0) return;
-  // Robotin oma vaatimus on aina oikein (tulos ei voi enää muuttua).
+  // Robotin oma vaatimus on aina oikein (double dummy -tulos: puolustus ei
+  // saa parhaalla pelilläkään enempää).
   if (byRobot) {
     scheduleRobotClaimAnswer(table, claim.id, () => true);
     return;

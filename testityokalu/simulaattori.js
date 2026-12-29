@@ -784,7 +784,7 @@
             if (controller === c.seat) return { kind: 'mini', key: 'mini' };
         }
         // Robottipelinviejän vaatimus: simuloitu puolustaja hyväksyy, koska
-        // robotti vaatii vain, kun tulos ei voi enää muuttua. Vaatimuksen
+        // robotin vaatimus on aina double dummy -tuloksen mukainen. Vaatimuksen
         // aikana kukaan ei pelaa.
         if (st.phase === 'play' && st.claim) {
             if (st.claim.responses && st.claim.responses[c.seat] === null) {

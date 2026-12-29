@@ -186,7 +186,7 @@ async function remainingDeclarerTricks({ hands, trump, declarer, leader,
 <ul>
   <li><strong>Loput tikit itselle:</strong> pelinviejäpuoli saa parhaalla puolustuksellakin kaikki jäljellä olevat tikit. Puolustajien valinnoilla ei ole merkitystä, joten robotti vaatii loput.</li>
   <li><strong>Luovutus:</strong> pelinviejäpuoli ei saa enää yhtään tikkiä. Robotti luovuttaa loput.</li>
-  <li><strong>Ei välitapauksissa:</strong> esimerkiksi kun robotti saisi 3 tikkiä viidestä, se ei vaadi, koska puolustajien virheet voisivat vielä antaa sille lisää. Jako pelataan loppuun.</li>
+  <li><strong>Välitapaukset vasta lopussa:</strong> kun jäljellä on enintään 5 tikkiä, robotti vaatii double dummy -tuloksensa, esimerkiksi 4 viidestä. Aiemmin se ei vaatinut välitapauksissa lainkaan (muutettu 29.12.2026, ks. kohta 12).</li>
 </ul>
 <p>Näissä kahdessa tilanteessa vaatimus on aina oikein. Ihmiselle ratkaisu ei silti aina ole itsestään selvä, koska taustalla voi olla esimerkiksi puristus.</p>
 <h4>Toteutus</h4>
@@ -404,7 +404,8 @@ robotDecision(table, claim)      // async: ratkaisija -> true/false</code></pre>
 <h3>Päätetty</h3>
 <ul>
   <li><strong>29.12.2026: vaatimus vain tikkien välissä.</strong> Kesken tikin vaatiminen (kuten BBO:ssa) jätetään pois, koska se on yksinkertaisempi toteuttaa: hyväksynnässä ei tarvitse käsitellä pöydällä olevia kortteja, PBN-tiedoston tikit ovat aina kokonaisia, ja robottipelinviejäkin tarkistaa vaatimuksen tikin alussa.</li>
-  <li><strong>29.12.2026: robottipelinviejän vaatimuksen ajoitus.</strong> Robotti tarkistaa vaatimuksen jokaisen sellaisen tikin alussa, jonka pelinviejäpuoli aloittaa, kun jäljellä on vähintään 2 tikkiä. Aikaisintaan tämä on toisen tikin alussa. Robotti vaatii kaikki loput tai luovuttaa kaikki, kun tulos ei voi enää muuttua. Lisäehtoa (esim. enintään 5 tikkiä jäljellä) ei tehdä.</li>
+  <li><strong>29.12.2026: robottipelinviejän vaatimuksen ajoitus.</strong> Robotti tarkistaa vaatimuksen jokaisen sellaisen tikin alussa, jonka pelinviejäpuoli aloittaa, kun jäljellä on vähintään 2 tikkiä. Aikaisintaan tämä on toisen tikin alussa. Robotti vaatii kaikki loput tai luovuttaa kaikki, kun tulos ei voi enää muuttua.</li>
+  <li><strong>29.12.2026: robotti vaatii myös välitapauksissa, kun jäljellä on enintään 5 tikkiä.</strong> Silloin se vaatii double dummy -tuloksensa (esim. "4 of the remaining 5"). Syy: jaossa, jossa puolustajalla oli hertta ässä tallessa loppuun asti, robotti ei voinut koskaan saada kaikkia loppuja, joten se ei vaatinut lainkaan, vaikka pelin kotiin saaminen oli varmaa. Vaatimus on aina oikein, koska puolustus ei saa parhaalla pelilläkään enempää. Puolustajan mahdolliset virheet jäävät käyttämättä, mutta sillä ei ole robotille väliä. Raja 5 pitää jaon alun pelattavana.</li>
   <li><strong>29.12.2026: hylkäyksen jälkeen robotti ei vaadi uudelleen samassa jaossa.</strong> Robotti pelaa jaon loppuun, ja tulos on sama kuin vaatimuksessa. Seuraavassa jaossa robotti voi taas vaatia.</li>
   <li><strong>29.12.2026, toteutuksessa suositusten mukaan:</strong> puolustaja ei vaadi ensimmäisessä versiossa; luovutus (0 tikkiä) hyväksytään heti; hylkäyksen syy ("With the best play the defence can take N tricks") kerrotaan vain pelinviennin harjoituksessa; ihmispuolustaja hyväksyy myös robotin vaatimuksen; pelisuunnitelmaa ei kirjoiteta erikseen.</li>
   <li><strong>Ratkaisijan <code>tricks</code>-arvo</strong> tarkistettiin: se on pelinviejäpuolen tikit koko jaosta (jo saadut mukaan lukien) tästä kohdasta parhaalla pelillä, vuorossa olijasta riippumatta. Testi vertaa sitä <code>optimalLine</code>-tulokseen.</li>
