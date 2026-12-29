@@ -14,9 +14,15 @@ const Y = require('../public/korttipelit/yhdistelmat.js');
 const MIN_PLAYERS = 3;
 const MAX_PLAYERS = 6;
 const GAME_END_SCORE = 100;
-// Jos nostopakka on käännetty näin monesti eikä kukaan ole päässyt pois,
-// jako päättyy ja kaikki saavat käsistään pisteet (estää loputtoman jaon).
-const MAX_STOCK_TURNS = 3;
+// Nostopakan loppuminen: poistopakka sekoitetaan uudeksi nostopakaksi. Jos
+// nostopakka loppuu kolme kertaa peräkkäin niin, ettei kukaan ole sen aikana
+// pöytännyt eikä lisännyt kortteja pöydälle, jako päättyy tasapeliin: kaikki
+// saavat käsissään olevien korttien pisteet. Pöytäys ja lisäys aloittavat
+// laskennan alusta. Vuorossa oleva saa vielä ottaa poistopakan päällimmäisen
+// kortin; jos hän nostaa pakasta, jako päättyy. Jako ei voi jatkua loputtomiin,
+// koska pöydälle menneet kortit eivät palaa pakkaan. (Vrt. Pagatin sääntö,
+// pagat.com/rummy/rummy.html, jossa raja on kolmas nostopakka pöytäyksistä riippumatta.)
+const QUIET_STOCKS = 3;
 const OPTIONS = { aceHigh: true, value: Y.rummyValue };
 
 class GameError extends Error {}
@@ -108,7 +114,9 @@ class Game {
         this.stock = deck;
         this.melds = [];            // [{ id, ownerId, cards }]
         this.meldCounter = 0;
-        this.stockTurns = 0;
+        this.stockTurns = 0;            // sekoitukset tässä jaossa
+        this.quietStocks = 0;           // peräkkäin loppuneet nostopakat ilman pöytäystä
+        this.meldedThisStock = false;   // onko nykyisen nostopakan aikana pöydätty
         this.current = (this.dealer + 1) % this.count;
         this.phase = 'draw';        // 'draw' | 'play' | 'round-over' | 'over'
         this.drawnFromDiscard = null;
@@ -151,30 +159,53 @@ class Game {
         });
     }
 
-    // Nostopakka voidaan nostaa, jos siinä on kortteja tai poistopakasta saa uuden.
-    canDrawStock() {
-        return this.stock.length > 0 || this.discard.length >= 2;
+    // Peräkkäiset nostopakat ilman pöytäystä, nykyinen mukaan lukien, jos sen
+    // aikana ei ole pöydätty. Kun nykyinen loppuu, luku on tämä.
+    quietRun() {
+        return this.meldedThisStock ? 0 : this.quietStocks + 1;
     }
 
-    // Poistopakka käännetään uudeksi nostopakaksi, ja sen päällimmäinen aloittaa
-    // uuden poistopakan.
-    turnStock() {
+    // Voiko tyhjän nostopakan vielä uusia poistopakasta. Uuteen pakkaan tarvitaan
+    // vähintään kaksi korttia: yksi jää uuden poistopakan ensimmäiseksi.
+    canReshuffle() {
+        return this.quietRun() < QUIET_STOCKS && this.discard.length >= 2;
+    }
+
+    // Nosto pakasta päättää jaon: nostopakka on loppunut, eikä sitä voi uusia.
+    stockEndsRound() {
+        return this.stock.length === 0 && !this.canReshuffle();
+    }
+
+    // Pöytäys tai lisäys: kolmen hiljaisen nostopakan laskenta alkaa alusta.
+    noteMeld() {
+        this.quietStocks = 0;
+        this.meldedThisStock = true;
+    }
+
+    // Poistopakka sekoitetaan uudeksi nostopakaksi, ja sen päällimmäinen kortti
+    // aloittaa uuden poistopakan.
+    reshuffle() {
         this.stockTurns++;
-        this.stock = this.discard.slice().reverse();
+        this.quietStocks = this.quietRun();
+        this.meldedThisStock = false;
+        this.stock = Y.shuffle(this.discard.slice(), this.rng);
         this.discard = [this.stock.pop()];
-        return { type: 'stock-turned', turns: this.stockTurns, upcard: this.discardTop(), stockCount: this.stock.length };
+        return {
+            type: 'stock-turned', turns: this.stockTurns, quietStocks: this.quietStocks, quietLimit: QUIET_STOCKS,
+            upcard: this.discardTop(), stockCount: this.stock.length
+        };
     }
 
     drawStock(playerId) {
         const player = this.requireTurn(playerId, 'draw');
         const events = [];
         if (this.stock.length === 0) {
-            if (this.discard.length < 2) throw new GameError('The stock is empty. Take the top card of the discard pile with U.');
-            if (this.stockTurns >= MAX_STOCK_TURNS) {
-                this.moves++;   // nosto päätti jaon: siirto laskuriin kuten muutkin
-                return this.finishRound(null);
+            if (!this.canReshuffle()) {
+                // Pelaaja ei ottanut poistopakan korttia: jako päättyy.
+                this.moves++;
+                return this.finishRound(null, this.quietRun() >= QUIET_STOCKS ? 'quiet' : 'small');
             }
-            events.push(this.turnStock());
+            events.push(this.reshuffle());
         }
         const card = this.stock.pop();
         player.hand.push(card);
@@ -207,6 +238,7 @@ class Game {
         const meld = { id: ++this.meldCounter, ownerId: player.id, cards: Y.orderMeld(cards, OPTIONS) };
         this.melds.push(meld);
         player.hand = player.hand.filter(c => !cards.includes(c));
+        this.noteMeld();
         this.moves++;
         const events = [{ type: 'meld', playerId: player.id, name: player.name, meldId: meld.id, cards: meld.cards }];
         if (player.hand.length === 0) events.push(...this.finishRound(player));
@@ -223,6 +255,7 @@ class Game {
         }
         meld.cards = Y.orderMeld([...meld.cards, ...cards], OPTIONS);
         player.hand = player.hand.filter(c => !cards.includes(c));
+        this.noteMeld();
         this.moves++;
         const owner = this.player(meld.ownerId);
         const events = [{
@@ -250,22 +283,16 @@ class Game {
             events.push(...this.finishRound(player));
             return events;
         }
-        // Nostopakka on tyhjä ja poistopakassa vain tämä kortti: pakkaa ei voi
-        // uusia, ja jokainen joutuisi vain ottamaan ja heittämään saman kortin
-        // vuorollaan loputtomiin. Jako päättyy kuten liian monen käännön jälkeen.
-        if (this.stock.length === 0 && this.discard.length < 2) {
-            events.push(...this.finishRound(null, 'empty'));
-            return events;
-        }
         this.current = (this.current + 1) % this.count;
         this.phase = 'draw';
         return events;
     }
 
-    // out: pelaaja, joka sai käden tyhjäksi, tai null, jos nostopakkaa ei enää
-    // voi käyttää (kaikki saavat pisteet käsistään). reason: 'turns' (käännetty
-    // liian monta kertaa) tai 'empty' (pakkaa ei voi uusia).
-    finishRound(out, reason = 'turns') {
+    // out: pelaaja, joka sai käden tyhjäksi, tai null, jos jako päättyi
+    // tasapeliin (kaikki saavat pisteet käsistään). reason: 'quiet' (kolme
+    // nostopakkaa peräkkäin ilman pöytäystä) tai 'small' (poistopakassa liian
+    // vähän kortteja uuteen nostopakkaan).
+    finishRound(out, reason = 'quiet') {
         this.drawnFromDiscard = null;
         const results = this.players.map(p => {
             const points = p === out ? 0 : Y.pointsOf(p.hand, Y.rummyValue);
@@ -324,7 +351,9 @@ class Game {
         const myTurn = viewer && active && viewerIndex === this.current;
         const allowedActions = [];
         if (myTurn && this.phase === 'draw') {
-            if (this.canDrawStock()) allowedActions.push('draw');
+            // Nosto on aina sallittu: tyhjästä pakasta se sekoittaa poistopakan
+            // uudeksi nostopakaksi tai päättää jaon (stockEndsRound).
+            allowedActions.push('draw');
             if (this.discard.length) allowedActions.push('take-discard');
         }
         if (myTurn && this.phase === 'play') allowedActions.push('meld', 'lay-off', 'discard');
@@ -345,7 +374,9 @@ class Game {
             discardCount: this.discard.length,
             stockCount: this.stock.length,
             stockTurns: this.stockTurns,
-            maxStockTurns: MAX_STOCK_TURNS,
+            quietRun: this.quietRun(),
+            quietLimit: QUIET_STOCKS,
+            stockEndsRound: this.stockEndsRound(),
             gameEndScore: GAME_END_SCORE,
             result: this.result,
             allowedActions,
@@ -357,5 +388,5 @@ class Game {
 }
 
 module.exports = {
-    Game, GameError, MIN_PLAYERS, MAX_PLAYERS, GAME_END_SCORE, MAX_STOCK_TURNS, OPTIONS, handSize
+    Game, GameError, MIN_PLAYERS, MAX_PLAYERS, GAME_END_SCORE, QUIET_STOCKS, OPTIONS, handSize
 };

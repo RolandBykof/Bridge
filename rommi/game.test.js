@@ -2,7 +2,7 @@
 // Rommin pelilogiikka (rommi/game.js) ja robotti (robotti.js).
 const test = require('node:test');
 const assert = require('node:assert');
-const { Game, GameError, GAME_END_SCORE, MAX_STOCK_TURNS } = require('./game.js');
+const { Game, GameError, GAME_END_SCORE } = require('./game.js');
 const robotti = require('./robotti.js');
 const Y = require('../public/korttipelit/yhdistelmat.js');
 
@@ -92,45 +92,136 @@ test('käsi tyhjäksi: muut saavat miinuspisteet (ässä 11, kuvat 10)', () => {
     assert.strictEqual(g.dealer, 1, 'jakaja kiertää');
 });
 
-test('nostopakan loppu: poistopakka käännetään, ja liian monen käännön jälkeen jako päättyy', () => {
+test('nostopakan loppu: poistopakka sekoitetaan uudeksi nostopakaksi', () => {
     const g = newGame();
     g.drawStock('p1');
     g.stock = [];
-    g.discard = cards('H2 H3 H4');
+    g.discard = cards('H2 H3 H4 H5 H6 H7 H8 H9 HT HJ');
     g.phase = 'draw';
+    const view = g.getView('p1');
+    assert.ok(view.allowedActions.includes('draw'));
+    assert.strictEqual(view.stockEndsRound, false);
+    assert.strictEqual(view.quietRun, 1, 'ensimmäinen nostopakka ilman pöytäystä');
     const events = g.drawStock('p1');
     assert.strictEqual(events[0].type, 'stock-turned');
-    assert.strictEqual(g.discardTop().rank, '2', 'pohjimmainen nousee uuden poistopakan ensimmäiseksi');
-    g.phase = 'draw';
-    g.stock = [];
-    g.discard = cards('S2');
-    assert.throws(() => g.drawStock('p1'), /The stock is empty/);
-    g.discard = cards('S2 S3');
-    g.stockTurns = MAX_STOCK_TURNS;
-    const moves = g.moves;
-    const end = g.drawStock('p1');
-    assert.ok(end.some(e => e.type === 'stock-exhausted'));
-    assert.strictEqual(g.moves, moves + 1, 'jaon päättävä nosto on siirto');
-    assert.ok(g.result.results.every(r => r.points >= 0));
-    assert.strictEqual(g.result.outId, null);
+    assert.strictEqual(events[0].quietStocks, 1);
+    assert.strictEqual(g.discard.length, 1, 'uuden pakan päällimmäinen aloittaa poistopakan');
+    assert.strictEqual(g.stock.length + g.discard.length + 1, 10, 'kaikki kortit ovat tallessa');
+    // Sekoitus: järjestys ei ole sama kuin käännetyssä pakassa.
+    const turned = cards('H2 H3 H4 H5 H6 H7 H8 H9 HT HJ').reverse().map(Y.cardId);
+    const after = [...g.stock.map(Y.cardId), Y.cardId(g.discardTop())];
+    assert.notDeepStrictEqual(after, turned.filter(id => after.includes(id)));
 });
 
-test('tyhjä nostopakka ja yksi kortti poistopakassa: jako päättyy eikä jää kiertämään', () => {
+// Tyhjentää nostopakan ja antaa poistopakkaan kortteja: seuraava nosto uusii pakan.
+function emptyStock(g, player) {
+    g.stock = [];
+    g.discard = cards('H2 H3 H4 H5 H6');
+    g.phase = 'draw';
+    g.current = g.indexOf(player);
+}
+
+test('kolme nostopakkaa peräkkäin ilman pöytäystä: tasapeli, poistopakan saa vielä ottaa', () => {
+    const g = newGame();
+    emptyStock(g, 'p1');
+    g.drawStock('p1');          // 1. pakka loppui hiljaisena
+    assert.strictEqual(g.quietStocks, 1);
+    emptyStock(g, 'p1');
+    g.drawStock('p1');          // 2. pakka loppui hiljaisena
+    assert.strictEqual(g.quietStocks, 2);
+    emptyStock(g, 'p1');
+    g.discard = cards('S2 S3 S4');
+    const view = g.getView('p1');
+    assert.strictEqual(view.quietRun, 3);
+    assert.strictEqual(view.stockEndsRound, true);
+    assert.deepStrictEqual(view.allowedActions, ['draw', 'take-discard']);
+
+    // Poistopakan kortin ottaminen jatkaa jakoa.
+    g.takeDiscard('p1');
+    assert.strictEqual(g.phase, 'play');
+    g.discardCard('p1', Y.cardId(g.players[1].hand.find(c => !(c.suit === 'spades' && c.rank === '4'))));
+
+    // Seuraava ei halua poistopakan korttia: nosto päättää jaon tasapeliin.
+    const moves = g.moves;
+    const end = g.drawStock('p2');
+    const exhausted = end.find(e => e.type === 'stock-exhausted');
+    assert.strictEqual(exhausted.reason, 'quiet');
+    assert.strictEqual(g.moves, moves + 1, 'jaon päättävä nosto on siirto');
+    assert.strictEqual(g.phase, 'round-over');
+    assert.strictEqual(g.result.outId, null);
+    // Kaikki saavat käsissään olevien korttien pisteet.
+    for (const r of g.result.results) assert.strictEqual(r.points, Y.pointsOf(r.cards, Y.rummyValue));
+});
+
+test('kolmannen hiljaisen pakan jälkeen poistopakasta otetulla kortilla pöytääminen jatkaa jakoa', () => {
+    const g = newGame();
+    emptyStock(g, 'p1');
+    g.drawStock('p1');
+    emptyStock(g, 'p1');
+    g.drawStock('p1');
+    // Kolmas hiljainen pakka on loppunut: nosto päättäisi jaon.
+    emptyStock(g, 'p1');
+    g.discard = cards('S2 S3 S4 S5 C9');
+    g.players[1].hand = cards('C7 C8 DK SQ');
+    assert.strictEqual(g.getView('p1').stockEndsRound, true);
+
+    // Pelaaja ottaa poistopakan päällimmäisen (9♣) eikä laskuri vielä nollaudu.
+    g.takeDiscard('p1');
+    assert.strictEqual(g.quietStocks, 2);
+    assert.strictEqual(g.getView('p1').quietRun, 3);
+
+    // Pöytäys otetulla kortilla nollaa laskurin.
+    g.meld('p1', ids('C7 C8 C9'));
+    assert.strictEqual(g.quietStocks, 0);
+    assert.strictEqual(g.getView('p1').quietRun, 0);
+    g.discardCard('p1', 'spades-Q');
+
+    // Seuraava nosto pakasta sekoittaa poistopakan uudeksi nostopakaksi eikä päätä jakoa.
+    const view = g.getView('p2');
+    assert.strictEqual(view.stockEndsRound, false);
+    const events = g.drawStock('p2');
+    assert.strictEqual(events[0].type, 'stock-turned');
+    assert.strictEqual(events[0].quietStocks, 0);
+    assert.ok(!events.some(e => e.type === 'stock-exhausted'));
+    assert.strictEqual(g.phase, 'play');
+    assert.strictEqual(g.getView('p2').quietRun, 1, 'uusi pakka on ensimmäinen hiljainen');
+});
+
+test('pöytäys tai lisäys aloittaa kolmen nostopakan laskennan alusta', () => {
+    const g = newGame();
+    emptyStock(g, 'p1');
+    g.drawStock('p1');
+    emptyStock(g, 'p1');
+    g.drawStock('p1');
+    assert.strictEqual(g.quietStocks, 2);
+    // Pöytäys kolmannen pakan aikana: laskuri nollautuu heti.
+    g.players[1].hand = cards('C5 C6 C7 C9');
+    g.meld('p1', ids('C5 C6 C7'));
+    assert.strictEqual(g.quietStocks, 0);
+    assert.strictEqual(g.getView('p1').quietRun, 0);
+    // Kolmas pakka loppuu: pöytäyksen vuoksi pakka uusitaan eikä jako pääty.
+    emptyStock(g, 'p1');
+    const events = g.drawStock('p1');
+    assert.strictEqual(events[0].type, 'stock-turned');
+    assert.strictEqual(events[0].quietStocks, 0);
+    assert.strictEqual(g.phase, 'play');
+    // Lisäys nollaa laskurin samoin.
+    g.quietStocks = 2;
+    g.meldedThisStock = false;
+    g.players[1].hand = cards('C8 DK');
+    g.layOff('p1', ids('C8'), 1);
+    assert.strictEqual(g.quietStocks, 0);
+    assert.strictEqual(g.meldedThisStock, true);
+});
+test('poistopakassa liian vähän kortteja uuteen nostopakkaan: nosto päättää jaon', () => {
     const g = newGame();
     g.stock = [];
     g.discard = cards('S2');
-    // Ainoa vaihtoehto on ottaa poistopakan kortti ja heittää toinen.
-    assert.deepStrictEqual(g.getView('p1').allowedActions, ['take-discard']);
-    g.takeDiscard('p1');
-    const other = g.players[1].hand.find(c => !(c.suit === 'spades' && c.rank === '2'));
-    const events = g.discardCard('p1', Y.cardId(other));
-    const exhausted = events.find(e => e.type === 'stock-exhausted');
-    assert.ok(exhausted);
-    assert.strictEqual(exhausted.reason, 'empty');
+    assert.strictEqual(g.getView('p1').stockEndsRound, true);
+    const end = g.drawStock('p1');
+    assert.strictEqual(end.find(e => e.type === 'stock-exhausted').reason, 'small');
     assert.strictEqual(g.phase, 'round-over');
-    assert.strictEqual(g.result.outId, null);
 });
-
 test('peli päättyy 100 pisteeseen, pienin voittaa', () => {
     const g = newGame();
     g.players[0].score = GAME_END_SCORE - 5;

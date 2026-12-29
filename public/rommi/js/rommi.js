@@ -48,11 +48,36 @@
             h.respond('You have already drawn. Meld with M, lay off with L or discard with R.');
             return;
         }
-        if (!g.allowedActions.includes('draw')) {
-            h.respond(`The stock is empty. Take the ${Y.cardName(g.discardTop)} with U.`);
+        // Nostopakka on loppunut eikä sitä voi uusia: nosto päättää jaon kaikilta,
+        // joten se varmistetaan (Pagatin säännöt, ks. rommi/game.js).
+        if (g.stockEndsRound) {
+            const top = g.discardTop ? ` You can still take the ${Y.cardName(g.discardTop)} with U instead.` : '';
+            h.confirmDialog(`${stockOutText(g)} Drawing ends the deal in a draw, and everyone scores the cards in their hand. End the deal?${top}`)
+                .then(ok => { if (ok) h.send('draw'); });
             return;
         }
         h.send('draw');
+    }
+
+    // Monesko nostopakka peräkkäin ilman pöytäystä on menossa (quietRun, 0 jos
+    // tämän pakan aikana on pöydätty): "Stock: 24 cards, second stock in a row
+    // without melds." Kolmannella kerrotaan, että jako päättyy tasapeliin.
+    const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth'];
+
+    function stockText(g, h) {
+        if (g.stockEndsRound) return 'Stock: empty. Drawing now ends the deal in a draw.';
+        const base = `Stock: ${h.cardsText(g.stockCount)}`;
+        if (g.quietRun === 0) return `${base}. Melds have been made during this stock.`;
+        const text = `${base}, ${ORDINALS[g.quietRun - 1]} stock in a row without melds.`;
+        return g.quietRun >= g.quietLimit
+            ? `${text} If it runs out before anyone melds or lays off, the deal ends in a draw.`
+            : `${text} After ${g.quietLimit} in a row, the deal ends in a draw.`;
+    }
+
+    function stockOutText(g) {
+        return g.quietRun >= g.quietLimit
+            ? `The stock has run out ${g.quietLimit} times in a row without anyone melding or laying off.`
+            : 'The stock has run out, and the discard pile is too small for a new stock.';
     }
 
     function takeDiscard(g, h) {
@@ -148,7 +173,7 @@
 
     function readTable(g, h) {
         const top = g.discardTop ? Y.cardName(g.discardTop) : 'empty';
-        h.respond(`Discard pile: ${top}. Stock: ${h.cardsText(g.stockCount)}. ${g.melds.length ? `${g.melds.length} ${g.melds.length === 1 ? 'meld' : 'melds'} on the table.` : 'No melds on the table.'}`);
+        h.respond(`Discard pile: ${top}. ${stockText(g, h)} ${g.melds.length ? `${g.melds.length} ${g.melds.length === 1 ? 'meld' : 'melds'} on the table.` : 'No melds on the table.'}`);
     }
 
     function readSelection(g, h) {
@@ -184,8 +209,14 @@
     }
 
     function drawText(g) {
-        if (!g.allowedActions.includes('draw')) return `Your turn. The stock is empty: take the ${Y.cardName(g.discardTop)} with U.`;
-        return `Your turn. Draw: N from the stock, U for the ${Y.cardName(g.discardTop)}.`;
+        const top = g.discardTop ? Y.cardName(g.discardTop) : null;
+        if (g.stockEndsRound) {
+            return `Your turn. ${stockOutText(g)} ${top ? `Take the ${top} with U, or press N to end the deal.` : 'Press N to end the deal.'}`;
+        }
+        if (g.stockCount === 0) {
+            return `Your turn. The stock is empty: N shuffles the discard pile into a new stock and draws. U takes the ${top}.`;
+        }
+        return `Your turn. Draw: N from the stock, U for the ${top}.`;
     }
 
     function turnText(g, h) {
@@ -228,12 +259,17 @@
             }
             case 'discard':
                 return `${h.who(e.playerId, e.name, true)} discarded the ${card(e.card)}.`;
-            case 'stock-turned':
-                return `The stock ran out. The discard pile was turned over as the new stock. The new upcard is the ${card(e.upcard)}.`;
+            case 'stock-turned': {
+                let text = `The stock ran out. The discard pile was shuffled into a new stock. The new upcard is the ${card(e.upcard)}.`;
+                if (e.quietStocks > 0) {
+                    text += ` ${e.quietStocks === 1 ? 'One stock has' : `${e.quietStocks} stocks in a row have`} run out without melds. After ${e.quietLimit}, the deal ends in a draw.`;
+                }
+                return text;
+            }
             case 'stock-exhausted':
-                return e.reason === 'empty'
-                    ? 'The stock is empty and the discard pile has only one card, so the stock cannot be renewed. The round ends, and everyone scores the cards in their hand.'
-                    : `The stock has been turned over ${e.turns} times. The round ends, and everyone scores the cards in their hand.`;
+                return e.reason === 'small'
+                    ? 'The stock ran out, and the discard pile is too small for a new stock. The deal ends in a draw, and everyone scores the cards in their hand.'
+                    : 'Three stocks in a row ran out without anyone melding or laying off, and the discard was not taken. The deal ends in a draw, and everyone scores the cards in their hand.';
             case 'round-over':
                 return resultSentence(e, h);
             case 'over': {
@@ -254,7 +290,7 @@
     function renderTable(g, h) {
         const { $ } = h;
         $('table-heading').textContent = `Deal ${g.round}`;
-        $('stock-info').textContent = `Stock: ${h.cardsText(g.stockCount)}.`;
+        $('stock-info').textContent = stockText(g, h);
         const pile = $('discard-pile');
         pile.replaceChildren();
         if (g.discardTop) pile.appendChild(h.createCardElement(g.discardTop));
@@ -305,6 +341,7 @@
         const chosen = h.selectedCards();
         const set = (id, enabled) => $(id).setAttribute('aria-disabled', enabled ? 'false' : 'true');
         set('draw-button', acts.includes('draw'));
+        $('draw-button').textContent = g.stockEndsRound && acts.includes('draw') ? 'End the deal (N)' : 'Draw from stock (N)';
         set('take-button', acts.includes('take-discard'));
         set('meld-button', acts.includes('meld') && chosen.length >= 3 && Y.isMeld(chosen, OPTIONS));
         set('layoff-button', acts.includes('lay-off') && chosen.length > 0 && fittingMelds(g, chosen).length > 0);
@@ -369,7 +406,7 @@
         readTable,
         readTurn,
         readScores: (g, h) => h.respond(scoresText(g, h)),
-        summaryParts: (g, h) => [scoresText(g, h), `Stock turned over ${g.stockTurns} of ${g.maxStockTurns} times.`, `Game to ${g.gameEndScore}.`],
+        summaryParts: (g, h) => [scoresText(g, h), `Stocks in a row without melds: ${g.quietRun} of ${g.quietLimit}.`, `Game to ${g.gameEndScore}.`],
         init(h) {
             const { $ } = h;
             const run = fn => () => { const g = h.game(); if (g) fn(g, h); };

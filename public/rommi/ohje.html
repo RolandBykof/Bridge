@@ -29,7 +29,7 @@
             <li>Rummy is played by 3–6 players with a 52-card deck. With 3–5 players each player gets 7 cards, with 6 players 6 cards. The top card of the stock is turned face up as the first card of the discard pile.</li>
             <li>The aim is to empty your hand by putting <strong>melds</strong> on the table: sets of three or four cards of the same rank, and runs of three or more cards in sequence in the same suit. The ace is low or high: A-2-3 and Q-K-A are runs, but K-A-2 is not.</li>
             <li>On your turn, first draw one card, from the stock or the top of the discard pile. Then you may meld cards from your hand and <strong>lay off</strong> cards on any meld on the table, yours or anyone else's. Finally discard one card. You may not discard the card you took from the discard pile on the same turn, unless it is your last card.</li>
-            <li>When the stock runs out, the discard pile is turned over as the new stock, and its top card starts a new discard pile. If the stock has been turned over 3 times and nobody has gone out, or if the stock is empty and the discard pile has only one card so that the stock cannot be renewed, the round ends and everyone scores the cards in their hand.</li>
+            <li>When the stock runs out, the discard pile is shuffled into a new stock, and its top card starts a new discard pile. If the stock runs out <strong>three times in a row without anyone melding or laying off</strong>, the deal ends in a draw: everyone scores the cards in their hand. Any meld or lay-off starts the count of three again. When the third quiet stock has run out, the player on turn may still take the top card of the discard pile; drawing from the stock ends the deal. The game asks you to confirm this, and the Draw button then reads <strong>End the deal</strong>. The same happens if the discard pile is too small to make a new stock. This keeps a deal from going on for ever when nobody can meld any more.</li>
             <li>The round ends when someone empties their hand. The last card may go to a meld or to the discard pile.</li>
             <li>The others get points for the cards left in their hand: number cards their value, jack, queen and king 10, ace 11.</li>
             <li>The game ends when someone has 100 points or more after a round. The player with the <strong>fewest</strong> points wins.</li>
@@ -52,13 +52,13 @@
             <thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead>
             <tbody>
                 <tr><td>Suit + rank, e.g. <kbd>S</kbd> <kbd>4</kbd></td><td>Select a card, or deselect it.</td></tr>
-                <tr><td><kbd>N</kbd></td><td>Draw from the stock. After a round (table creator): start the next deal.</td></tr>
+                <tr><td><kbd>N</kbd></td><td>Draw from the stock. When the stock is empty, the discard pile is first shuffled into a new stock; after three stocks in a row without melds, N ends the deal in a draw (after a confirmation). After a round (table creator): start the next deal.</td></tr>
                 <tr><td><kbd>U</kbd></td><td>Take the top card of the discard pile.</td></tr>
                 <tr><td><kbd>M</kbd></td><td>Meld the selected cards as a new set or run.</td></tr>
                 <tr><td><kbd>L</kbd></td><td>Lay off the selected cards on a meld on the table. If they fit several melds, a list opens: choose with <kbd>Tab</kbd> and <kbd>Enter</kbd>, or cancel with <kbd>Esc</kbd>.</td></tr>
                 <tr><td><kbd>R</kbd></td><td>Discard the selected card. This ends your turn.</td></tr>
                 <tr><td><kbd>Esc</kbd> or <kbd>Backspace</kbd></td><td>Clear the selection.</td></tr>
-                <tr><td><kbd>P</kbd></td><td>The table: top card of the discard pile, cards in the stock and the number of melds.</td></tr>
+                <tr><td><kbd>P</kbd></td><td>The table: top card of the discard pile, cards in the stock and how many stocks in a row have passed without melds (after three, the deal ends in a draw), and the number of melds.</td></tr>
                 <tr><td><kbd>Alt</kbd>+<kbd>A</kbd> / <kbd>S</kbd> / <kbd>D</kbd> / <kbd>F</kbd></td><td>Your spades / hearts / diamonds / clubs.</td></tr>
                 <tr><td><kbd>Alt</kbd>+<kbd>G</kbd></td><td>Your whole hand.</td></tr>
                 <tr><td><kbd>Alt</kbd>+<kbd>C</kbd></td><td>The selected cards: are they a meld, and which melds on the table they fit. With nothing selected, the melds you could make.</td></tr>
