@@ -384,7 +384,7 @@
         <form id="claim-form">
             <h2 id="claim-dialog-title">Claim</h2>
             <label for="claim-tricks" id="claim-tricks-label">Tricks for your side</label>
-            <select id="claim-tricks"></select>
+            <select id="claim-tricks" aria-describedby="claim-result"></select>
             <p id="claim-result" aria-live="polite"></p>
             <div class="claim-dialog-buttons">
                 <button type="submit" id="claim-submit">Claim</button>
@@ -2725,6 +2725,16 @@ function updateContractDisplay() {
             return `Waiting for ${waiting.map(p => (p === myPosition ? 'you' : positionName(p))).join(' and ')}.`;
         }
 
+        // Näppäimet pelinviejän käden lukemiseen, kerrotaan vaatimuksen mukana
+        // (käsi tulee omana viestinään heti perään).
+        function claimDefenderKeysText(claim) {
+            const layout = getPositionLayout();
+            const name = positionName(claim.declarer);
+            if (claim.declarer === layout.left) return `${name}'s hand: Alt+1 to Alt+5.`;
+            if (claim.declarer === layout.right) return `${name}'s hand: Alt+7 to Alt+0 and Alt+6.`;
+            return '';
+        }
+
         // Which Alt digits read the declarer's hand for this defender.
         function claimHandKeysText() {
             if (!claimHand) return '';
@@ -2804,14 +2814,23 @@ function updateContractDisplay() {
             if (!control || !button || !hint) return;
 
             const show = !!gameState && gameState.gamePhase === 'play' && !isKibitzer() && isEffectiveDeclarer();
+            // Jaon päättyessä painike piilotetaan. Kohdistus ei saa pudota
+            // sivun alkuun (NVDA lukisi sivun uudelleen), joten se siirtyy
+            // tikkialueen otsikkoon.
+            const hadFocus = !show && !control.hidden && control.contains(document.activeElement);
             control.hidden = !show;
+            if (hadFocus) {
+                const title = document.getElementById('current-trick-title');
+                if (title) title.focus();
+            }
             if (!show) return;
 
+            // Oman vaatimuksen aikana painike pysyy ennallaan: kohdistetun
+            // painikkeen nimen tai tilan muutos saisi ruudunlukijan puhumaan
+            // uudelleen. Peruminen on paneelin Withdraw-painikkeessa ja Escissä.
             const claim = gameState.claim;
             if (isMyClaim(claim)) {
-                button.textContent = 'Withdraw claim';
-                button.setAttribute('aria-disabled', 'false');
-                hint.textContent = claimStatusText(claim);
+                hint.textContent = 'Claim in progress.';
                 return;
             }
             button.textContent = 'Claim';
@@ -2822,8 +2841,8 @@ function updateContractDisplay() {
         }
 
         function onClaimButton() {
-            if (isMyClaim(gameState && gameState.claim)) {
-                withdrawMyClaim();
+            if (gameState && gameState.claim) {
+                onClaimKey();   // kertoo avoimen vaatimuksen tilan
                 return;
             }
             const reason = claimBlockedReason();
@@ -5090,26 +5109,40 @@ socket.on('trickComplete', (data) => {
                 const claim = data.claim;
                 gameState.claim = claim;
                 claimHand = null;
-                addGameChatLine('', claimText(claim));
                 renderClaimArea();
                 renderAllHands();
                 updateClaimUI();
+
+                // Jokainen asia sanotaan vain kerran (ks. suunnitelmat/claim.html).
+                if (isMyClaim(claim)) {
+                    // Vaatija tietää vaatimuksensa. Robottipuolustajat vastaavat
+                    // hetkessä, ja luovutus päättää jaon heti: silloin kuullaan
+                    // vain lopputulos. Ihmispuolustajia odotetaan, joten se kerrotaan.
+                    const humansAnswer = Object.keys(claim.responses)
+                        .some(p => !(tablePlayers && tablePlayers[p] && tablePlayers[p].type === 'robot'));
+                    if (!claim.concession && humansAnswer) {
+                        announceUrgent(`Claim sent. ${claimStatusText(claim)} Escape withdraws it.`);
+                    }
+                    return;
+                }
                 if (claim.concession) {
                     announceClaimNews(claim, claimText(claim));
                     return;
                 }
                 if (isClaimDefender(claim)) {
-                    // Kohdistus paneelin otsikkoon, ei painikkeeseen, jottei
-                    // vahingossa painettu Enter hyväksy vaatimusta. Chattiin
-                    // kirjoittavalta kohdistusta ei viedä.
+                    // Kohdistus paneelin otsikkoon ("Claim by South"), ei
+                    // painikkeeseen, jottei vahingossa painettu Enter hyväksy.
+                    // Otsikko luetaan kohdistuksesta, joten ilmoitus ei toista
+                    // vaatijan nimeä. Chattiin kirjoittavalta kohdistusta ei viedä.
                     const title = document.getElementById('claim-title');
-                    if (title && !isTypingInField()) title.focus();
-                    announceUrgent(`${claimText(claim)} Accept or reject the claim below.`);
-                } else if (isMyClaim(claim)) {
-                    announceUrgent(`You claim ${claim.tricks} of the remaining ${claim.remaining} tricks. ${claimStatusText(claim)}`);
-                } else {
-                    announceToScreenReader(claimText(claim));
+                    const focused = !!title && !isTypingInField();
+                    if (focused) title.focus();
+                    const keys = claimDefenderKeysText(claim);
+                    const body = claimText(claim).replace(`${claimantName(claim)} claims `, focused ? '' : `${claimantName(claim)} claims `);
+                    announceUrgent(`${body}${keys ? ` ${keys}` : ''} Accept or reject below.`);
+                    return;
                 }
+                announceToScreenReader(claimText(claim));
             });
 
             socket.on('claimHandRevealed', (data) => {
@@ -5120,8 +5153,7 @@ socket.on('trickComplete', (data) => {
                 claimHand = { claimId: data.claimId, position: data.position };
                 renderAllHands();
                 renderClaimArea();
-                const keys = claimHandKeysText();
-                announceToScreenReader(`${positionName(data.position)}'s hand is shown for the claim.${keys ? ` ${keys} read it.` : ''}`);
+                // Ei omaa ilmoitusta: näppäimet kerrottiin jo vaatimuksen mukana.
             });
 
             socket.on('claimResponse', (data) => {
@@ -5130,12 +5162,12 @@ socket.on('trickComplete', (data) => {
                 claim.responses[data.position] = !!data.accept;
                 const who = claimResponderName(data.position);
                 const message = `${who} ${data.accept ? 'accepted' : 'rejected'} the claim.`;
-                addGameChatLine('', message);
                 renderClaimArea();
                 updateClaimUI();
-                // Hyväksyntä kuulutetaan vain, jos joku vielä miettii; hylkäys
-                // ja lopputulos kerrotaan omina viesteinään.
-                if (data.accept) {
+                // Vain ihmisen hyväksyntä kuulutetaan, ja vain jos joku vielä
+                // miettii. Robotit vastaavat yhtä aikaa, ja hylkäys ja
+                // lopputulos kerrotaan omina viesteinään.
+                if (data.accept && !data.robot) {
                     const status = claimStatusText(claim);
                     if (status) announceClaimNews(claim, `${message} ${status}`);
                 }
@@ -5153,7 +5185,6 @@ socket.on('trickComplete', (data) => {
                     message += ` With the best play the defence can take ${data.defenceTricks} trick${data.defenceTricks === 1 ? '' : 's'}.`;
                 }
                 if (data.currentPlayer) message += ` ${positionName(data.currentPlayer)} to play.`;
-                addGameChatLine('', message);
                 clearClaim();
                 announceClaimNews(claim, message);
             });
@@ -5168,16 +5199,12 @@ socket.on('trickComplete', (data) => {
                     : data.reason === 'left'
                         ? 'The claim was cancelled because a player left. Play continues.'
                         : `${isMyClaim(claim) ? 'You' : who} withdrew the claim. Play continues.`;
-                addGameChatLine('', message);
                 clearClaim();
                 announceClaimNews(claim, message);
             });
 
             socket.on('gameOver', (data) => {
                 const endedClaim = gameState && gameState.claim;
-                if (data && data.claim) {
-                    addGameChatLine('', data.claim.concession ? 'Concession accepted.' : 'Claim accepted.');
-                }
                 if (endedClaim || claimHand) {
                     gameState.claim = null;
                     claimHand = null;

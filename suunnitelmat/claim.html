@@ -245,7 +245,7 @@ async function remainingDeclarerTricks({ hands, trump, declarer, leader,
   <li><strong>Vuoromerkintä pysähtyy.</strong> Vaatimuksen ajan sininen vuorokehys ja "Turn"/"Your turn"-merkintä piilotetaan, koska kukaan ei voi pelata. Muuten näyttäisi siltä, että joku on vuorossa. Vuoromerkintä palaa hylkäyksen tai perumisen jälkeen.</li>
   <li><strong>Hyväksynnän jälkeen</strong> paneeli sulkeutuu, ja jaon tulos näkyy kuten nyt. Tulostekstiin tulee "by claim" (esim. "Contract 4 Spades made exactly by claim.").</li>
   <li><strong>Hylkäyksen tai perumisen jälkeen</strong> paneeli sulkeutuu, ja peli jatkuu.</li>
-  <li><strong>Pysyvä merkintä chattiin:</strong> vaatimus, vastaukset ja lopputulos kirjataan pelin chattiin järjestelmäviestinä (kuten pelaajan yhteyden katkeaminen nyt). Näin näkevä pelaaja, joka ei ehtinyt lukea paneelia, näkee jälkikäteen, mitä tapahtui.</li>
+  <li><strong>Ei merkintöjä chattiin</strong> (muutettu 29.12.2026): chattiin tulevat vain pelaajien viestit ja yhteysilmoitukset, eivät pelin tapahtumat, kuten pelatut kortitkaan. Lopputulos näkyy jaon tulosviestissä ("made exactly by claim").</li>
   <li><strong>Robotin vaatimus</strong> näkyy samassa paneelissa: "Claim by North (robot)".</li>
 </ul>
 
@@ -257,7 +257,8 @@ async function remainingDeclarerTricks({ hands, trump, declarer, leader,
   <li><strong>Liike:</strong> paneeli ilmestyy ilman animaatiota, tai animaatio poistetaan <code>prefers-reduced-motion</code>-asetuksella, kuten muualla.</li>
   <li><strong>Kapea näyttö:</strong> paneelin painikkeet allekkain alle 576 px:n leveydellä, ja teksti rivittyy. Paneeli ei saa peittää omaa kättä, joka on näytön alareunassa.</li>
 </ul>
-  <li>Painike <em>Claim</em> lisätään <code>#game-controls</code>-alueelle. Se näkyy vain pelinviejäpuolen ohjaajalle pelivaiheessa. Odotuksen aikana painikkeen teksti on <em>Withdraw claim</em>, joten avoimen vaatimuksen erottaa ulkonäöstäkin.</li>
+  <li>Painike <em>Claim</em> lisätään <code>#game-controls</code>-alueelle. Se näkyy vain pelinviejäpuolen ohjaajalle pelivaiheessa. Oman vaatimuksen aikana painike pysyy ennallaan, ja vieressä lukee "Claim in progress." Kohdistetun painikkeen nimen tai tilan muutos saisi NVDA:n puhumaan uudelleen. Peruminen tapahtuu paneelin <em>Withdraw claim</em> -painikkeella tai Escillä.</li>
+  <li><strong>Puhe vain kerran</strong> (muutettu 29.12.2026 NVDA-kokeilun jälkeen): vaatimuksesta ei kirjata chattiin, joka on <code>aria-live</code>-alue ja toistaisi ilmoitukset. Vaatija kuulee vain lopputuloksen, kun puolustajat ovat robotteja, ja muuten "Claim sent. Waiting for…". Robottien hyväksyntöjä ei kuuluteta. Puolustajalle otsikko luetaan kohdistuksesta, joten ilmoitus ei toista vaatijan nimeä, ja käden näppäimet kerrotaan samassa ilmoituksessa.</li>
   <li><strong>Kesken tikin painike on pois käytöstä myös näkyvästi.</strong> Nykyisillä <code>#game-controls</code>-painikkeilla ei ole <code>aria-disabled</code>-tyyliä (vain double dummy -katselun painikkeilla, <code>multiplayer.css</code>), joten tyyli lisätään:
     <ul>
       <li>Harmaa tausta, <strong>katkoviivareuna</strong> ja <code>cursor: not-allowed</code>, jotta tila ei näy pelkkänä värinä (WCAG 1.4.1). Tekstin kontrasti säilyy luettavana.</li>
@@ -373,7 +374,7 @@ robotDecision(table, claim)      // async: ratkaisija -> true/false</code></pre>
 <h3>Vaihe 3: Selain</h3>
 <ul>
   <li>Painike <em>Claim</em> ja sen pois käytöstä -tyyli, vaatijan ikkuna, vaatimuspaneeli pöydän keskellä sekä <kbd>Alt</kbd>+<kbd>K</kbd> (G K toimii samalla).</li>
-  <li>Pelinviejän käsi pöydällä puolustajille omalla merkinnällään, vuoromerkinnän pysäytys ja merkinnät chattiin.</li>
+  <li>Pelinviejän käsi pöydällä puolustajille omalla merkinnällään, ja vuoromerkinnän pysäytys.</li>
   <li>Tyylit: tumma tila, suuri kontrasti, kapea näyttö. Tarkistus ruudunkaappauksin kolmesta näkymästä: vaatija, puolustaja ja kibitsoija.</li>
   <li>Pelinviejän käden lukeminen puolustajana vaatimuksen aikana.</li>
   <li>Ilmoitukset sekä tilan palautus uudelleenyhdistämisessä.</li>
