@@ -35,6 +35,10 @@ require('./hertta/socket').attach(io, { app });
 require('./kasino/socket').attach(io, { app });
 // China hand: nimiavaruus /chinahand ja sivu /chinahand/ (kansiot chinahand/ ja public/chinahand/).
 require('./chinahand/socket').attach(io, { app });
+// Rommi (Rummy) ja ginirommi (Gin Rummy), englanniksi: nimiavaruudet /rommi ja
+// /ginirommi (ks. suunnitelmat/rommi ja ginirommi.html).
+require('./rommi/socket').attach(io, { app });
+require('./ginirommi/socket').attach(io, { app });
 
 // Server state
 const tables = new Map(); // Active tables by code

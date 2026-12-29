@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Help – Gin Rummy</title>
+    <link rel="stylesheet" href="../maija/css/maija.css">
+    <style>
+        .guide p, .guide li { max-width: 42rem; }
+        .guide table { border-collapse: collapse; width: 100%; background: var(--surface); }
+        .guide th, .guide td { border: 1px solid var(--rule); padding: .5rem .75rem; text-align: left; vertical-align: top; }
+        .guide thead th { background: var(--area-bg); }
+        .table-wrap { overflow-x: auto; }
+        kbd { font-family: Consolas, "Courier New", monospace; border: 1px solid var(--area-border); border-bottom-width: 2px; border-radius: 4px; padding: 0 .3em; }
+    </style>
+</head>
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-header">
+        <h1>Gin Rummy – help</h1>
+        <nav aria-label="Back" class="header-tools"><a href="index.html">Back to the game</a></nav>
+    </header>
+    <main id="main" class="guide">
+        <h2>For screen reader users</h2>
+        <p>The game works best with your screen reader's <strong>focus mode</strong> (forms mode) on. Then the game's single-key commands, such as <kbd>H</kbd> and <kbd>8</kbd> or <kbd>R</kbd>, go to the game and not to the screen reader. In NVDA, toggle focus mode with <kbd>Insert</kbd>+<kbd>Space</kbd>; in JAWS, use <kbd>Insert</kbd>+<kbd>Z</kbd>.</p>
+
+        <h2>Rules in brief</h2>
+        <ul>
+            <li>Gin Rummy is a game for two players with a 52-card deck. Each player gets 10 cards, and the top card of the stock is turned face up as the first card of the discard pile (the upcard).</li>
+            <li><strong>Melds</strong> are sets of three or four cards of the same rank, and runs of three or more cards in sequence in the same suit. The ace is always low: A-2-3 is a run, Q-K-A is not.</li>
+            <li><strong>Deadwood</strong> is the cards that are not in a meld. Their points: ace 1, number cards their value, jack, queen and king 10.</li>
+            <li>At the start, the non-dealer may take the upcard or pass. Then the dealer has the same choice. If both pass, the non-dealer draws from the stock.</li>
+            <li>On your turn, draw one card, from the stock or the top of the discard pile, and then discard one card. You may not discard the card you just took from the discard pile.</li>
+            <li>You may <strong>knock</strong> when your deadwood after the discard is 10 points or less. If you have no deadwood at all, it is <strong>gin</strong>. When you knock, the discard goes face down and both hands are shown.</li>
+            <li>The game arranges both hands automatically into the melds that leave the least deadwood. The other player's deadwood is laid off on the knocker's melds where it fits, except after gin.</li>
+            <li><strong>Scoring:</strong> if the knocker has less deadwood, the knocker scores the difference. Gin scores the other player's deadwood plus 25. If the other player has the same or less deadwood (an <strong>undercut</strong>), the other player scores the difference plus 25.</li>
+            <li>If the stock is down to 2 cards and nobody knocks, the deal is a draw. The same dealer deals again. Otherwise the dealer changes every deal.</li>
+            <li>The game ends when a player reaches 100 points. Both players then get 25 points for every deal they won, and the winner gets 100 points, or 200 if the other player has no points at all.</li>
+        </ul>
+
+        <h2>Tables and robots</h2>
+        <ul>
+            <li><strong>Create table</strong> gives a four-digit table code. The other player joins with <strong>Join table</strong>. You can also add a robot.</li>
+            <li>Only the <strong>table creator</strong> can add and remove robots, start or abort the game and start the next deal.</li>
+            <li>A robot waits about a second before each move, plus the time needed to read the previous announcement.</li>
+            <li>If you reload the page, you return to the same table and seat.</li>
+            <li>The table creator can tick <strong>Save the table for 5 days</strong>. The table is then saved after every deal. To continue, join with the same table code. A deal that was not finished is dealt again.</li>
+        </ul>
+
+        <h2>Keyboard commands</h2>
+        <p>Select a card by pressing the suit and then the rank, for example <kbd>H</kbd> and then <kbd>8</kbd> for the 8 of hearts (<kbd>T</kbd> or <kbd>1</kbd> is 10). Selecting the same card again deselects it. Then press <kbd>R</kbd> to discard it or <kbd>E</kbd> to knock with it.</p>
+        <div class="table-wrap">
+        <table>
+            <caption class="sr-only">Keyboard commands</caption>
+            <thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+                <tr><td>Suit + rank, e.g. <kbd>S</kbd> <kbd>4</kbd></td><td>Select a card, or deselect it.</td></tr>
+                <tr><td><kbd>N</kbd></td><td>Draw from the stock. At the start of the deal: pass the upcard. After the deal (table creator): start the next deal.</td></tr>
+                <tr><td><kbd>U</kbd></td><td>Take the top card of the discard pile (the upcard).</td></tr>
+                <tr><td><kbd>R</kbd></td><td>Discard the selected card.</td></tr>
+                <tr><td><kbd>E</kbd></td><td>Knock with the selected card: it is discarded face down and the deal ends. Gin if no deadwood is left.</td></tr>
+                <tr><td><kbd>Esc</kbd> or <kbd>Backspace</kbd></td><td>Clear the selection.</td></tr>
+                <tr><td><kbd>P</kbd></td><td>The table: top card of the discard pile, cards in the stock and the other player's cards.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>A</kbd> / <kbd>S</kbd> / <kbd>D</kbd> / <kbd>F</kbd></td><td>Your spades / hearts / diamonds / clubs.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>G</kbd></td><td>Your whole hand.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>C</kbd></td><td>Your best arrangement: melds, deadwood and its points. After drawing, also whether you can knock and with which discard.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>T</kbd></td><td>The result of the knock: both players' melds, layoffs and deadwood.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>O</kbd></td><td>The last move.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>V</kbd></td><td>Whose turn it is and what to do.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>X</kbd></td><td>Scores and deals won.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>Y</kbd></td><td>Summary: table code, deal, dealer, stock and scores.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>I</kbd></td><td>Repeat the last announcement.</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>M</kbd></td><td>Turn your microphone on or off (at a table).</td></tr>
+                <tr><td><kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>M</kbd></td><td>Who has the microphone on.</td></tr>
+                <tr><td><kbd>G</kbd>, then a key</td><td>Same as <kbd>Alt</kbd> + that key, for example <kbd>G</kbd> <kbd>C</kbd> = <kbd>Alt</kbd>+<kbd>C</kbd>. Useful on a phone or tablet keyboard.</td></tr>
+            </tbody>
+        </table>
+        </div>
+        <p>When it is your turn, the game tells you what you can do. After you draw, it says "You can knock" when knocking is possible.</p>
+
+        <h2>Mouse and touch screen</h2>
+        <ul>
+            <li>Click or tap a card in your hand to select it, then use the buttons: <strong>Discard selected</strong> or <strong>Knock with selected</strong>.</li>
+            <li>Click the discard pile to take its top card, or use <strong>Take discard</strong>. <strong>Draw from stock</strong> draws a card, and at the start of the deal it passes the upcard.</li>
+            <li>A card you took from the discard pile has a double border: you may not discard it this turn.</li>
+        </ul>
+    </main>
+</body>
+</html>

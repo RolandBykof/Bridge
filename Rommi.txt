@@ -1,0 +1,35 @@
+Rommi
+
+Pelin tavoite
+Pelaajat yrittävät muodostaa korteistaan suoria ja settejä ja pöydätä niitä. Pelin voittaa se, joka saa ensimmäisenä kätensä tyhjäksi.
+Korteista voi tehdä joko settejä, joissa on kolme tai neljä samannumeroista korttia tai suoria, joissa on vähintään kolme saman maan peräkkäistä korttia. Ässä on pieni tai suuri, mutta ei molempia yhtä aikaa (K-A-2 ei ole laillinen suora).
+Jako
+Kahdella tai kolmella pelaajalla käyttäkää yhtä pakkaa, seitsemällä pelaajalla aina kahta ja muuten voitte tehdä mielenne mukaan. Pakassa voi käyttää myös jokereita. Yhtä kaikki, sekoittakaa pakat erityisen hyvin pelin aluksi.
+Kaksinpelissä jaetaan 10 korttia, kolminpelissä 7 tai 10. Neljällä tai viidellä jaetaan 7 ja kuudella 6. Kahden pakan peleissä jaetaan aina kaikilla pelaajamäärillä kymmenen korttia. Jaon jälkeen kääntäkää pakan päällimmäinen kortti kuvapuoli ylöspäin poistopakan ensimmäiseksi kortiksi.
+Pelin kulku
+Vuoron alussa pelaaja nostaa käteensä päällimmäisen kortin joko pakasta tai poistopakasta. Sen jälkeen saa pelata kortteja kädestä pöytään eli pöydätä yhdistelmiä tai lisätä omia käsikortteja valmiiksi pöydättyihin yhdistelmiin joihin ne sopivat. Lopuksi pitää heittää yksi kortti kädestä poistopakkaan. Jos nosti poistopakan päällimmäisen kortin, sitä ei saa heittää takaisin poistopakkaan samalla vuorolla.
+Jos jokereita käytetään, ne korvaavat minkä tahansa kortin. Pöydätyn jokerin saa omalla vuorolla vaihtaa siihen korttiin, jonka paikalla se on, jolloin jokerin saa ottaa itselleen.
+Jos pakka loppuu, kääntäkää poistopakka ylösalaisin uudeksi nostopakaksi. Jos ette pidä muistipeleistä, voitte halutessanne sekoittaa poistopakan ennen kääntämistä. Uuden nostopakan päällimmäinen kortti käännetään uuden poistopakan ensimmäiseksi kortiksi.
+Pelin päättyminen
+Kun joku pelaajista saa kätensä tyhjäksi, peli päättyy. Viimeinen kortti voi mennä pöytäykseen tai poistopakkaan.
+Muut pelaajat saavat miinuspisteitä kädessään olevista korteista. Korttien pistearvo on niiden silmäluvun mukainen. Kuvat ovat 10 pisteen arvoisia, ässä 11 ja jokerit 15 pistettä.
+
+ginirommi
+
+Ginirommi eli gin rummy on yksi suosituimpia kahden pelaajan korttipelejä. Se syntyi 1900-luvun alkupuolella, vistiopettaja Elwood T. Baker mainitaan usein pelin kehittäjänä, ja suosionsa huipulle peli pääsi 1930- ja 1940-luvuilla, kun Hollywood-tähdet ottivat pelin omakseen. Gini on edelleen hyvin suosittu ja kokeilemisen arvoinen kaksinpeli.
+Peli tunnetaan myös nimellä sinkki, mutta sillä nimellä on pelattu ilmeisesti myös muitakin pelejä.
+Pelin säännöt löydät myös 150 korttipeliä -kirjasta.
+Pelin tavoite
+Pelaajat yrittävät yhdistää kädessään olevat kortit yhdistelmiksi päästäkseen koputtamaan ensimmäisenä.
+Yhdistelmiä ovat kolme tai neljä samanarvoista korttia ja vähintään kolmen peräkkäisen kortin suora samaa maata. Ässä on aina 1.
+Jako
+Pelaajille jaetaan 10 korttia ja pakan päällimmäinen kortti käännetään poistopakan ensimmäiseksi kortiksi.
+Pelin kulku
+Ei-jakaja aloittaa. Vuorollaan pelaaja nostaa joko poistopakan tai nostopakan päällimmäisen kortin käteensä ja heittää pois yhden kortin. Jos nostaa poistopakasta, samaa korttia ei saa heittää pois kierroksen lopussa.
+Jaon alussa ei-jakaja joko ottaa poistopakkaan käännetyn kortin tai passaa. Jakajalla on sama mahdollisuus. Jos jakajakin passaa, ei-jakajan on nostettava nostopakan päällimmäinen kortti.
+Virallisissa peleissä poistopakasta saa katsoa vain päällimmäisen kortin, kotipeleissä voi olla joustavampi. Nostopakan korttien lukumäärän saa laskea koska tahansa.
+Peliä jatketaan, kunnes toinen pelaajista koputtaa tai kun pakassa on jäljellä kaksi korttia. Jälkimmäinen tapaus on tasapeli. Pelaaja voi koputtaa silloin, kun hänellä on korkeintaan 10 pistettä yhdistelmien ulkopuolisia kortteja kädessään. Korttien pistearvo on niiden numeroarvo, ässä on 1 ja kuvakortit 10.
+Kun pelaaja koputtaa, hän heittää kädestään ensin kortin poistopinoon kuvapuoli alaspäin ja levittää sitten kätensä pöydälle jaettuna yhdistelmiin ja niiden ulkopuolisiin hukkakortteihin. Jos kaikki kortit ovat yhdistelmissä, pelaaja on tehnyt ginin. Vastapuoli pöytää yhdistelmänsä. Vastapuoli voi myös pelata kädestään irtokortteja koputtajan pöytäämiin yhdistelmiin jos ne jatkavat sarjoja, paitsi jos koputtaja teki ginin.
+Pisteenlasku
+Jos koputtajan hukkakortit ovat pienemmän pistemäärän arvoisia kuin vastapuolen, hän voittaa ja merkitsee itselleen pisteitä hukkakorttien pistemäärän erotuksen verran. Ginistä saa 25 pisteen bonuksen. Jos hukkakorttien pistearvot ovat samat tai koputtajalla on enemmän, hän häviää ja erotus merkitään vastapuolen pisteisiin. Vastapuoli saa lisäksi 25 bonuksen.
+Peli päättyy, kun toinen pelaajista saavuttaa 100 pistettä. Pelaajat saavat lopuksi 25 pistettä jokaisesta voittamastaan jaosta. Voittaja saa lisäksi 100 pisteen bonuksen tai 200 pistettä, jos vastapuoli jäi täysin ilman pisteitä. 

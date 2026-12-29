@@ -1,0 +1,80 @@
+/* Rommi ja ginirommi. Perustyylit tulevat Maijasta (../maija/css/maija.css) ja
+   pistetaulukko, tallennus ja tallennetun pelin valinta Hertasta
+   (../hertta/css/hertta.css). Tässä vain pakat, yhdistelmät ja koputuksen tulos. */
+
+.rm-table { margin-bottom: 10px; }
+
+.piles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+    justify-content: center;
+    align-items: flex-start;
+}
+.pile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: .35rem;
+    min-width: 7rem;
+}
+.pile-label { font-weight: 700; }
+.pile-info { margin: 0; font-size: .95rem; text-align: center; max-width: 14rem; }
+
+/* Nostopakan selkäpuoli: raidat eikä pelkkä väri. */
+.card-back {
+    display: block;
+    width: 48px;
+    height: 66px;
+    border: 2px solid var(--ink);
+    border-radius: 6px;
+    background: repeating-linear-gradient(45deg, var(--accent) 0 6px, var(--surface) 6px 12px);
+}
+
+.discard-pile { min-height: 66px; min-width: 48px; cursor: pointer; text-align: center; }
+.discard-pile .card-display { min-width: 48px; }
+
+.deadwood-info { margin: .75rem 0 0; text-align: center; font-weight: 700; }
+
+/* Kortit rivinä (yhdistelmät ja koputuksen tulos). */
+.card-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0; }
+.card-display.is-small { min-width: 38px; padding: 2px 4px; font-size: .9rem; }
+
+/* Pöydän yhdistelmät */
+.melds-area { margin-bottom: 10px; }
+.melds { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.meld {
+    border: 2px solid var(--rule);
+    border-radius: 8px;
+    padding: .35rem .6rem;
+    background: var(--surface);
+    cursor: pointer;
+}
+.meld-label { display: block; font-weight: 700; }
+.meld-empty { color: var(--muted); text-align: center; }
+/* Valitut kortit sopivat tähän yhdistelmään: paksu katkoviivareuna ja teksti. */
+.meld.is-target { border: 3px dashed var(--accent); background: var(--current-bg); }
+
+/* Koputuksen ja jaon tulos */
+.result-details p { margin: .35rem 0; }
+.knock-hand {
+    border: 2px solid var(--rule);
+    border-radius: 8px;
+    padding: .35rem .75rem;
+    margin: .5rem 0;
+    background: var(--surface);
+}
+.knock-hand h4 { margin: .25rem 0; }
+
+/* Lisäyksen kohteen valinta */
+.layoff-options { display: flex; flex-direction: column; gap: .5rem; margin: .75rem 0; }
+.layoff-options button { text-align: left; }
+
+/* Kortti, joka otettiin poistopakasta (sitä ei saa heittää samalla vuorolla). */
+.card-display.is-received { border-style: double; border-width: 5px; padding: 1px 3px; }
+
+@media (forced-colors: active) {
+    .card-back { background: Canvas; border-color: CanvasText; }
+    .meld { border-color: CanvasText; }
+    .meld.is-target { border-color: Highlight; }
+}
