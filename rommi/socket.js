@@ -5,7 +5,7 @@
 //
 // Runko on yhteinen ginirommin kanssa (korttipelit/rommisocket.js).
 
-const { Game, GameError, MIN_PLAYERS, MAX_PLAYERS } = require('./game.js');
+const { Game, GameError, MIN_PLAYERS, MAX_PLAYERS, cleanSettings } = require('./game.js');
 const robotti = require('./robotti.js');
 const { attachRummyGame, cardIdArg, cardIdsArg } = require('../korttipelit/rommisocket.js');
 
@@ -17,6 +17,7 @@ function attach(io, options = {}) {
         Game, GameError, robotti,
         minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,
+        cleanSettings,
         actions: {
             'draw': (game, id) => game.drawStock(id),
             'take-discard': (game, id) => game.takeDiscard(id),

@@ -295,7 +295,7 @@
         title: 'Gin Rummy',
         aceHigh: false,
         maxSelection: () => 1,
-        playersNeeded: () => 'Gin Rummy needs exactly 2 players:',
+        playersNeeded: () => 'Gin Rummy needs exactly 2 players.',
         followups: ['knock', 'round-over', 'over'],
         moveTypes: ['take-discard', 'pass-upcard', 'draw-stock', 'discard', 'knock'],
         isOwnMove: (e, h) => ['take-discard', 'pass-upcard', 'draw-stock', 'discard', 'knock'].includes(e.type) && h.isMe(e.playerId, e.name),

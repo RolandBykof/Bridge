@@ -6,6 +6,12 @@
 const Y = require('../public/korttipelit/yhdistelmat.js');
 const { OPTIONS } = require('./game.js');
 
+// Yhdistelmät, joihin robotti saa lisätä: kaikki, tai pöydän asetuksen mukaan vain omat.
+function allowedMelds(view) {
+    if (!view.settings || view.settings.layOffOthers) return view.melds;
+    return view.melds.filter(m => m.ownerId === view.myId);
+}
+
 // Mihin pöydän yhdistelmään kortti sopii, tai null.
 function layOffTarget(card, melds) {
     const meld = melds.find(m => Y.canLayOff(m.cards, [card], OPTIONS));
@@ -35,7 +41,7 @@ function decide(view) {
     const hand = view.hand || [];
     if (view.phase === 'draw') {
         const canDraw = view.allowedActions.includes('draw');
-        if (!canDraw || wantsCard(hand, view.discardTop, view.melds)) return { action: 'take-discard' };
+        if (!canDraw || wantsCard(hand, view.discardTop, allowedMelds(view))) return { action: 'take-discard' };
         return { action: 'draw' };
     }
     if (view.phase !== 'play') return null;
@@ -43,7 +49,7 @@ function decide(view) {
     const best = Y.bestArrangement(hand, OPTIONS);
     if (best.melds.length) return { action: 'meld', cardIds: best.melds[0].map(Y.cardId) };
     for (const card of hand) {
-        const meldId = layOffTarget(card, view.melds);
+        const meldId = layOffTarget(card, allowedMelds(view));
         if (meldId !== null) return { action: 'lay-off', cardIds: [Y.cardId(card)], meldId };
     }
     return { action: 'discard', cardIds: [Y.cardId(chooseDiscard(hand, view.drawnFromDiscard))] };
@@ -68,4 +74,4 @@ function apply(game, playerId, move) {
     }
 }
 
-module.exports = { decide, fallback, apply, wantsCard, chooseDiscard, layOffTarget };
+module.exports = { decide, fallback, apply, wantsCard, chooseDiscard, layOffTarget, allowedMelds };

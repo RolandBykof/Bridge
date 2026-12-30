@@ -489,6 +489,8 @@
                 else $('add-robot-button').focus();
             }
             const me = state.members.find(m => m.id === state.you.id);
+            // Pelin oma osa odotushuoneessa (esim. rommin asetukset).
+            if (config.renderLobby) config.renderLobby(state, h);
             if (t.resuming) {
                 renderResumingLobby(state, me);
                 return;

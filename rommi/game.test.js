@@ -222,6 +222,65 @@ test('poistopakassa liian vähän kortteja uuteen nostopakkaan: nosto päättä�
     assert.strictEqual(end.find(e => e.type === 'stock-exhausted').reason, 'small');
     assert.strictEqual(g.phase, 'round-over');
 });
+test('asetus: lisäykset vain omiin yhdistelmiin, kun toisten yhdistelmiin ei saa lisätä', () => {
+    const g = newGame();
+    assert.deepStrictEqual(g.settings, { layOffOthers: true }, 'oletus: saa lisätä toisten yhdistelmiin');
+    g.applySettings({ layOffOthers: false });
+    assert.strictEqual(g.getView('p1').settings.layOffOthers, false);
+    // p1 pöytää 5-6-7♥.
+    g.drawStock('p1');
+    g.players[1].hand = cards('H5 H6 H7 S9 D2');
+    g.meld('p1', ids('H5 H6 H7'));
+    g.discardCard('p1', 'diamonds-2');
+    // p2 ei saa lisätä p1:n yhdistelmään.
+    g.drawStock('p2');
+    g.players[2].hand = cards('H8 C3 C4');
+    assert.throws(() => g.layOff('p2', ids('H8'), 1), /only on your own melds/);
+    // p1 saa lisätä omaansa.
+    g.discardCard('p2', 'clubs-3');
+    g.drawStock('p0');
+    g.discardCard('p0', Y.cardId(g.players[0].hand[0]));
+    g.drawStock('p1');
+    g.players[1].hand = cards('H8 S9');
+    g.layOff('p1', ids('H8'), 1);
+    assert.strictEqual(g.melds[0].cards.length, 4);
+});
+
+test('asetus kulkee tallennuksen mukana, ja vanha tallennus saa oletuksen', () => {
+    const g = newGame(4);
+    g.applySettings({ layOffOthers: false });
+    const progress = g.toProgress();
+    assert.deepStrictEqual(progress.settings, { layOffOthers: false });
+    const resumed = new Game(players(4), { rng: seeded(3), progress });
+    assert.strictEqual(resumed.settings.layOffOthers, false);
+    const { settings, ...old } = progress;
+    assert.strictEqual(new Game(players(4), { progress: old }).settings.layOffOthers, true);
+    assert.deepStrictEqual(new Game(players(3), { settings: { layOffOthers: 'no' } }).settings, { layOffOthers: true }, 'virheellinen arvo: oletus');
+});
+
+test('robotit noudattavat asetusta ja pelaavat pelin loppuun', () => {
+    for (const n of [3, 5]) {
+        const g = newGame(n, 21 + n);
+        g.applySettings({ layOffOthers: false });
+        let steps = 0;
+        while (g.phase !== 'over' && steps++ < 100000) {
+            if (g.phase === 'round-over') {
+                g.nextRound('p0');
+                g.applySettings({ layOffOthers: false });
+                continue;
+            }
+            const actor = g.actorId();
+            const move = robotti.decide(g.getView(actor));
+            if (move.action === 'lay-off') {
+                const meld = g.melds.find(m => m.id === move.meldId);
+                assert.strictEqual(meld.ownerId, actor, 'robotti lisää vain omaansa');
+            }
+            robotti.apply(g, actor, move);
+        }
+        assert.strictEqual(g.phase, 'over', `${n} pelaajaa`);
+    }
+});
+
 test('peli päättyy 100 pisteeseen, pienin voittaa', () => {
     const g = newGame();
     g.players[0].score = GAME_END_SCORE - 5;

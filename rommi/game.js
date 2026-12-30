@@ -31,8 +31,17 @@ function handSize(players) {
     return players >= 6 ? 6 : 7;
 }
 
+// Pöydän asetukset (pöydän luoja valitsee odotushuoneessa). layOffOthers:
+// saako kortteja lisätä toisten pelaajien yhdistelmiin (oletus kyllä).
+const DEFAULT_SETTINGS = { layOffOthers: true };
+
+function cleanSettings(settings) {
+    const s = settings && typeof settings === 'object' ? settings : {};
+    return { layOffOthers: typeof s.layOffOthers === 'boolean' ? s.layOffOthers : DEFAULT_SETTINGS.layOffOthers };
+}
+
 class Game {
-    constructor(players, { rng = Math.random, dealerIndex = null, progress = null } = {}) {
+    constructor(players, { rng = Math.random, dealerIndex = null, progress = null, settings = null } = {}) {
         if (players.length < MIN_PLAYERS || players.length > MAX_PLAYERS) {
             throw new GameError(`Rummy needs ${MIN_PLAYERS}–${MAX_PLAYERS} players.`);
         }
@@ -45,6 +54,7 @@ class Game {
         this.result = null;
         this.winnerIds = [];
         this.moves = 0;
+        this.settings = cleanSettings(settings);
         if (progress) this.applyProgress(progress);
         this.startEvents = this.startRound().filter(e => e.type !== 'round-start');
     }
@@ -59,8 +69,14 @@ class Game {
             round: finished ? this.round + 1 : this.round,
             dealer: finished ? (this.dealer + 1) % this.count : this.dealer,
             scores: this.players.map(p => p.score),
-            history: this.history.map(h => ({ ...h, points: h.points.slice() }))
+            history: this.history.map(h => ({ ...h, points: h.points.slice() })),
+            settings: { ...this.settings }
         };
+    }
+
+    // Asetukset pelin alkaessa (pöytä antaa ne aloituksen jälkeen).
+    applySettings(settings) {
+        this.settings = cleanSettings(settings);
     }
 
     applyProgress(progress) {
@@ -74,6 +90,8 @@ class Game {
         this.history = history.map(h => ({ ...h, points: h.points.slice() }));
         this.round = round - 1;
         this.nextDealer = dealer;
+        // Vanhassa tallennuksessa ei ole asetuksia: oletukset.
+        this.settings = cleanSettings(progress.settings);
     }
 
     startInfo() {
@@ -250,6 +268,9 @@ class Game {
         const cards = this.findCards(player, cardIds);
         const meld = this.melds.find(m => m.id === meldId);
         if (!meld) throw new GameError('That meld is not on the table.');
+        if (!this.settings.layOffOthers && meld.ownerId !== player.id) {
+            throw new GameError('At this table you can lay off only on your own melds.');
+        }
         if (!Y.canLayOff(meld.cards, cards, OPTIONS)) {
             throw new GameError(`${Y.listCards(cards)} ${cards.length === 1 ? 'does' : 'do'} not fit ${Y.meldName(meld.cards, OPTIONS)}.`);
         }
@@ -361,6 +382,8 @@ class Game {
         return {
             phase: this.phase,
             round: this.round,
+            myId: viewer ? viewer.id : null,
+            settings: { ...this.settings },
             handSize: handSize(this.count),
             hand: viewer ? viewer.hand.slice() : null,
             players: this.players.map(p => ({
@@ -388,5 +411,6 @@ class Game {
 }
 
 module.exports = {
-    Game, GameError, MIN_PLAYERS, MAX_PLAYERS, GAME_END_SCORE, QUIET_STOCKS, OPTIONS, handSize
+    Game, GameError, MIN_PLAYERS, MAX_PLAYERS, GAME_END_SCORE, QUIET_STOCKS, OPTIONS, handSize,
+    DEFAULT_SETTINGS, cleanSettings
 };

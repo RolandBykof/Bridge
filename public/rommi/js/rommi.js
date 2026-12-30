@@ -16,8 +16,25 @@
         return `${number}. ${Y.meldName(meld.cards, OPTIONS)} (${ownerName(g, h, meld)})`;
     }
 
+    // Pöydän asetus: saako lisätä toisten yhdistelmiin (oletus kyllä).
+    function layOffOthers(g) {
+        return !g.settings || g.settings.layOffOthers !== false;
+    }
+
+    function mayLayOffOn(g, meld) {
+        return layOffOthers(g) || meld.ownerId === g.myId;
+    }
+
+    // Yhdistelmät, joihin valitut kortit sopivat ja joihin saa lisätä.
     function fittingMelds(g, cards) {
-        return g.melds.filter(m => Y.canLayOff(m.cards, cards, OPTIONS));
+        return g.melds.filter(m => mayLayOffOn(g, m) && Y.canLayOff(m.cards, cards, OPTIONS));
+    }
+
+    function settingsText(settings) {
+        const others = !settings || settings.layOffOthers !== false;
+        return others
+            ? 'Players may lay off cards on other players\' melds.'
+            : 'Players may lay off cards only on their own melds.';
     }
 
     // ----- Toiminnot -----
@@ -118,7 +135,10 @@
         }
         const targets = fittingMelds(g, cards);
         if (targets.length === 0) {
-            h.respond(`${Y.listCards(cards)} ${cards.length === 1 ? 'does' : 'do'} not fit any meld on the table.`);
+            const othersFit = g.melds.some(m => Y.canLayOff(m.cards, cards, OPTIONS));
+            h.respond(othersFit
+                ? `${Y.listCards(cards)} ${cards.length === 1 ? 'fits' : 'fit'} only other players' melds. At this table you can lay off only on your own melds.`
+                : `${Y.listCards(cards)} ${cards.length === 1 ? 'does' : 'do'} not fit any meld on the table.`);
             return;
         }
         if (targets.length === 1) {
@@ -237,8 +257,12 @@
     function eventText(e, h) {
         const card = c => Y.cardName(c);
         switch (e.type) {
-            case 'start':
-                return `Game started. Players: ${e.playerNames.join(', ')}. Dealer: ${h.who(e.dealerId, e.dealerName)}. ${e.handSize} cards each. The upcard is the ${card(e.upcard)}.`;
+            case 'start': {
+                const rule = e.settings && e.settings.layOffOthers === false ? ' You may lay off cards only on your own melds.' : '';
+                return `Game started. Players: ${e.playerNames.join(', ')}. Dealer: ${h.who(e.dealerId, e.dealerName)}. ${e.handSize} cards each.${rule} The upcard is the ${card(e.upcard)}.`;
+            }
+            case 'settings-changed':
+                return `${h.who(e.playerId, e.byName, true)} changed the settings. ${settingsText(e.settings)}`;
             case 'round-start':
                 return `Deal ${e.round}. Dealer: ${h.who(e.dealerId, e.dealerName)}. The upcard is the ${card(e.upcard)}.`;
             case 'resumed': {
@@ -310,7 +334,7 @@
         for (const meld of g.melds) {
             const item = document.createElement('li');
             item.className = 'meld';
-            const fits = chosen.length > 0 && g.currentId === h.myId() && g.phase === 'play'
+            const fits = chosen.length > 0 && g.currentId === h.myId() && g.phase === 'play' && mayLayOffOn(g, meld)
                 && Y.canLayOff(meld.cards, chosen, OPTIONS);
             if (fits) item.classList.add('is-target');
             const label = document.createElement('span');
@@ -322,6 +346,10 @@
                 const now = h.game();
                 if (!cards.length || !now) return;
                 if (!requirePlay(now, h)) return;
+                if (!mayLayOffOn(now, meld)) {
+                    h.respond('At this table you can lay off only on your own melds.');
+                    return;
+                }
                 if (!Y.canLayOff(meld.cards, cards, OPTIONS)) {
                     h.respond(`${Y.listCards(cards)} ${cards.length === 1 ? 'does' : 'do'} not fit ${Y.meldName(meld.cards, OPTIONS)}.`);
                     return;
@@ -382,7 +410,7 @@
         title: 'Rummy',
         aceHigh: true,
         maxSelection: g => (g.hand ? g.hand.length : 0),
-        playersNeeded: () => 'Rummy needs 3–6 players:',
+        playersNeeded: () => 'Rummy needs 3–6 players.',
         followups: ['meld', 'lay-off', 'stock-turned', 'stock-exhausted', 'round-over', 'over'],
         moveTypes: ['draw-stock', 'take-discard', 'meld', 'lay-off', 'discard'],
         isOwnMove: (e, h) => ['draw-stock', 'take-discard', 'meld', 'lay-off', 'discard'].includes(e.type) && h.isMe(e.playerId, e.name),
@@ -406,7 +434,16 @@
         readTable,
         readTurn,
         readScores: (g, h) => h.respond(scoresText(g, h)),
-        summaryParts: (g, h) => [scoresText(g, h), `Stocks in a row without melds: ${g.quietRun} of ${g.quietLimit}.`, `Game to ${g.gameEndScore}.`],
+        summaryParts: (g, h) => [scoresText(g, h), `Stocks in a row without melds: ${g.quietRun} of ${g.quietLimit}.`, settingsText(g.settings), `Game to ${g.gameEndScore}.`],
+        // Odotushuone: asetusten tiivistelmä kaikille, muutospainike pöydän luojalle.
+        renderLobby(state, h) {
+            const { $ } = h;
+            const t = state.table;
+            $('settings-summary').textContent = t.resuming
+                ? `${settingsText(t.settings)} The saved game keeps its settings.`
+                : settingsText(t.settings);
+            $('settings-button').hidden = !(state.you.isCreator && !t.resuming);
+        },
         init(h) {
             const { $ } = h;
             const run = fn => () => { const g = h.game(); if (g) fn(g, h); };
@@ -417,6 +454,27 @@
             $('discard-button-game').addEventListener('click', run(discard));
             $('discard-pile').addEventListener('click', run(takeDiscard));
             $('layoff-cancel').addEventListener('click', () => $('layoff-dialog').close());
+
+            // Asetukset: valintaruutu esitäytetään pöydän nykyisellä asetuksella.
+            const dialog = $('settings-dialog');
+            $('settings-button').addEventListener('click', () => {
+                const state = h.ui.state;
+                if (!state) return;
+                const settings = state.table.settings || {};
+                $('setting-layoff-others').checked = settings.layOffOthers !== false;
+                dialog.showModal();
+                $('setting-layoff-others').focus();
+            });
+            $('settings-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                h.send('set-settings', { settings: { layOffOthers: $('setting-layoff-others').checked } });
+                dialog.close();
+            });
+            $('settings-cancel').addEventListener('click', () => dialog.close());
+            dialog.addEventListener('close', () => {
+                const button = $('settings-button');
+                if (!button.hidden) button.focus();
+            });
         }
     });
 })();

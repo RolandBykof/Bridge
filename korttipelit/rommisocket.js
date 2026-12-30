@@ -35,6 +35,9 @@ function estimateReadingMs(events) {
 
 function attachRummyGame(io, config, options = {}) {
     const { Game, GameError, robotti, minPlayers, maxPlayers, saveName, label } = config;
+    // Pöydän asetukset (valinnainen): config.cleanSettings(raw) palauttaa
+    // kelvolliset asetukset oletuksineen. Pelin on tarjottava applySettings().
+    const cleanSettings = config.cleanSettings || null;
     const nsp = io.of(options.namespace || config.namespace);
     const now = options.now || Date.now;
     const store = new SaveStore({ dir: options.saveDir, game: saveName, now });
@@ -67,6 +70,7 @@ function attachRummyGame(io, config, options = {}) {
                 minPlayers,
                 maxPlayers,
                 seatedCount: table.seated().length,
+                settings: table.gameSettings || null,
                 save: { enabled: table.saveEnabled, expiresAt: table.saveExpiresAt, failed: !!table.saveFailed },
                 resuming: table.resuming ? resumingView(table) : null
             },
@@ -136,7 +140,10 @@ function attachRummyGame(io, config, options = {}) {
         if (!table) {
             console.error(`${label}: tallennettua pöytää ${code} ei voitu lukea.`);
             store.remove(code);
+            return null;
         }
+        // Tallennettu peli jatkuu omilla asetuksillaan.
+        if (cleanSettings) table.gameSettings = cleanSettings(snapshot.progress && snapshot.progress.settings);
         return table;
     }
 
@@ -269,6 +276,7 @@ function attachRummyGame(io, config, options = {}) {
         socket.on('create-table', (data) => {
             if (current()) return;
             const table = tables.create();
+            if (cleanSettings) table.gameSettings = cleanSettings(null);
             let member;
             try {
                 member = table.addHuman(data && data.name, socket.id);
@@ -350,8 +358,26 @@ function attachRummyGame(io, config, options = {}) {
 
         socket.on('start-game', creatorAction((table, member) => {
             clearRobotTimer(table);
-            return [table.start(member)];
+            const event = table.start(member);
+            if (cleanSettings) {
+                table.game.applySettings(table.gameSettings);
+                event.settings = { ...table.gameSettings };
+            }
+            return [event];
         }));
+
+        // Pöydän asetukset: vain pöydän luoja ja vain odotushuoneessa.
+        if (cleanSettings) {
+            socket.on('set-settings', creatorAction((table, member, data) => {
+                if (!table.isCreator(member)) throw new TableError('Only the table creator can change the settings.');
+                if (table.resuming) throw new TableError('A saved game keeps its own settings.');
+                if (table.gameRunning()) throw new TableError('The settings can be changed only in the lobby, before the game starts.');
+                const incoming = data.settings && typeof data.settings === 'object' ? data.settings : {};
+                table.gameSettings = cleanSettings({ ...table.gameSettings, ...incoming });
+                table.touch();
+                return [{ type: 'settings-changed', settings: { ...table.gameSettings }, byName: member.name, playerId: member.id }];
+            }));
+        }
 
         socket.on('abort-game', creatorAction((table, member) => {
             clearRobotTimer(table);

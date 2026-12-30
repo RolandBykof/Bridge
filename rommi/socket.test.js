@@ -106,3 +106,36 @@ test('3–6 pelaajaa, virheet englanniksi, ja peli pelataan loppuun robotteja va
         await srv.close();
     }
 });
+
+test('asetukset: oletus, muutos odotushuoneessa ja esto kesken pelin', { timeout: 60000 }, async () => {
+    const srv = await startServer();
+    let anna = null;
+    try {
+        anna = client(srv.url);
+        anna.socket.emit('create-table', { name: 'Anna' });
+        await until(() => anna.state, 'pöytä');
+        assert.deepStrictEqual(anna.state.table.settings, { layOffOthers: true }, 'oletus: saa lisätä toisten yhdistelmiin');
+
+        anna.socket.emit('set-settings', { settings: { layOffOthers: false } });
+        await until(() => anna.state.table.settings.layOffOthers === false, 'asetuksen muutos');
+        assert.ok(anna.events.some(e => e.type === 'settings-changed' && e.settings.layOffOthers === false));
+
+        anna.socket.emit('add-robot');
+        anna.socket.emit('add-robot');
+        await until(() => anna.state.table.seatedCount === 3, 'robotit');
+        anna.socket.emit('start-game');
+        await until(() => anna.state.game, 'peli alkaa');
+        assert.strictEqual(anna.state.game.settings.layOffOthers, false);
+        const start = anna.events.find(e => e.type === 'start');
+        assert.deepStrictEqual(start.settings, { layOffOthers: false });
+
+        const before = anna.errors.length;
+        anna.socket.emit('set-settings', { settings: { layOffOthers: true } });
+        await until(() => anna.errors.length > before, 'esto kesken pelin');
+        assert.match(anna.errors[anna.errors.length - 1], /only in the lobby/);
+        assert.strictEqual(anna.state.table.settings.layOffOthers, false);
+    } finally {
+        if (anna) anna.socket.close();
+        await srv.close();
+    }
+});

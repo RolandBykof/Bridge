@@ -338,6 +338,12 @@ deadwoodPoints(cards, values)  // gin: A=1, kuvat 10; rommi: A=11, kuvat 10
   <li><strong>Rummy, nostopakan loppu (päätetty 30.12.2026):</strong> poistopakka <strong>sekoitetaan</strong> uudeksi nostopakaksi, ja sen päällimmäinen aloittaa uuden poistopakan. Jos nostopakka loppuu <strong>kolme kertaa peräkkäin niin, ettei kukaan ole sen aikana pöytännyt eikä lisännyt kortteja pöydälle</strong>, jako päättyy tasapeliin: kaikkien käsissä olevien korttien pisteet lasketaan heidän pisteisiinsä. Pöytäys ja lisäys aloittavat kolmen kierroksen laskennan alusta. Kun kolmas hiljainen nostopakka on loppunut, vuorossa oleva saa vielä ottaa poistopakan päällimmäisen kortin; nosto pakasta päättää jaon (selain kysyy vahvistuksen, ja painikkeen teksti on "End the deal"). Sama tapahtuu, jos poistopakassa on liian vähän kortteja uuteen pakkaan. Jako ei voi jatkua loputtomiin, koska pöydälle menneet kortit eivät palaa pakkaan. P ja pöydän nostopakan teksti kertovat, monesko hiljainen nostopakka on menossa. Pohjana Pagatin sääntö (pagat.com/rummy/rummy.html), jossa raja on kolmas nostopakka pöytäyksistä riippumatta; se katkaisi jaon liian aikaisin, jos joku pöytäsi vasta kolmannella kierroksella.</li>
   <li><strong>Rummy, poistopakasta otettu kortti</strong> saa olla poisto, jos se on kädessä ainoa kortti. Muuten vuoroa ei voisi lopettaa.</li>
 </ul>
+<h3>Rummyn asetukset (lisätty 30.12.2026)</h3>
+<ul>
+  <li>Odotushuoneessa on asetuskohta (<em>Settings</em>), ja pöydän luoja muuttaa asetuksia painikkeella <em>Change settings</em>. Kaikki näkevät asetusten tiivistelmän. Kesken pelin asetuksia ei voi muuttaa, ja tallennettu peli säilyttää omat asetuksensa.</li>
+  <li>Ensimmäinen asetus: <strong>Players may lay off cards on other players' melds</strong>, oletuksena päällä. Pois päältä ollessaan kortteja saa lisätä vain omiin yhdistelmiin. Robotit noudattavat asetusta.</li>
+  <li>Toteutus: asetukset ovat pöydässä (<code>table.gameSettings</code>, yhteinen <code>korttipelit/rommisocket.js</code>, tapahtuma <code>set-settings</code>), ja peli saa ne aloituksessa (<code>Game.applySettings</code>) ja tallennuksen mukana (<code>toProgress().settings</code>). Rakenne sallii lisää asetuksia myöhemmin.</li>
+</ul>
 <h3>Alkuperäiset kysymykset</h3>
 <ol class="steps">
   <li><strong>Rummyn pelin pituus:</strong> pelataanko, kunnes jollakin on 100 miinuspistettä (suositus), vai sovittu määrä jakoja?</li>
