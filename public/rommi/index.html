@@ -74,11 +74,11 @@
                 <p class="table-code">Table code: <strong id="lobby-code"></strong>
                     <button type="button" id="copy-link-button" class="secondary">Copy link</button></p>
                 <p id="lobby-info"></p>
-                <div id="settings-area" class="settings-area">
-                    <h3 id="settings-area-heading">Settings</h3>
-                    <p id="settings-summary"></p>
-                    <button type="button" id="settings-button" class="secondary" hidden>Change settings</button>
-                </div>
+                <fieldset id="rules-area" class="rules-area">
+                    <legend>Table rules</legend>
+                    <label id="rule-layoff-label" class="rule" hidden><input type="checkbox" id="rule-layoff-others"> Players may lay off cards on other players' melds</label>
+                    <p id="rules-summary"></p>
+                </fieldset>
                 <h3 id="members-heading">At the table</h3>
                 <ul id="lobby-members" class="member-list" aria-labelledby="members-heading"></ul>
                 <div id="creator-tools" class="creator-tools" hidden>
@@ -172,18 +172,6 @@
             <ol id="log" class="log"></ol>
         </section>
     </main>
-
-    <dialog id="settings-dialog" aria-labelledby="settings-heading">
-        <form id="settings-form">
-            <h2 id="settings-heading">Settings</h2>
-            <p>The table creator chooses the settings in the lobby. They cannot be changed during the game.</p>
-            <label class="setting"><input type="checkbox" id="setting-layoff-others"> Players may lay off cards on other players' melds</label>
-            <div class="dialog-buttons">
-                <button type="submit" id="settings-save">Save</button>
-                <button type="button" id="settings-cancel" class="secondary">Cancel</button>
-            </div>
-        </form>
-    </dialog>
 
     <dialog id="layoff-dialog" aria-labelledby="layoff-text">
         <p id="layoff-text"></p>

@@ -262,7 +262,7 @@
                 return `Game started. Players: ${e.playerNames.join(', ')}. Dealer: ${h.who(e.dealerId, e.dealerName)}. ${e.handSize} cards each.${rule} The upcard is the ${card(e.upcard)}.`;
             }
             case 'settings-changed':
-                return `${h.who(e.playerId, e.byName, true)} changed the settings. ${settingsText(e.settings)}`;
+                return `${h.who(e.playerId, e.byName, true)} changed the table rules. ${settingsText(e.settings)}`;
             case 'round-start':
                 return `Deal ${e.round}. Dealer: ${h.who(e.dealerId, e.dealerName)}. The upcard is the ${card(e.upcard)}.`;
             case 'resumed': {
@@ -439,10 +439,14 @@
         renderLobby(state, h) {
             const { $ } = h;
             const t = state.table;
-            $('settings-summary').textContent = t.resuming
-                ? `${settingsText(t.settings)} The saved game keeps its settings.`
-                : settingsText(t.settings);
-            $('settings-button').hidden = !(state.you.isCreator && !t.resuming);
+            // Pöydän luoja muuttaa säännön valintaruudusta (voimaan heti), muut näkevät
+            // sen tekstinä. Tallennettu peli säilyttää omat sääntönsä.
+            const canChange = state.you.isCreator && !t.resuming;
+            const checkbox = $('rule-layoff-others');
+            $('rule-layoff-label').hidden = !canChange;
+            checkbox.checked = !t.settings || t.settings.layOffOthers !== false;
+            $('rules-summary').textContent = canChange ? ''
+                : (t.resuming ? `${settingsText(t.settings)} The saved game keeps its rules.` : settingsText(t.settings));
         },
         init(h) {
             const { $ } = h;
@@ -455,26 +459,9 @@
             $('discard-pile').addEventListener('click', run(takeDiscard));
             $('layoff-cancel').addEventListener('click', () => $('layoff-dialog').close());
 
-            // Asetukset: valintaruutu esitäytetään pöydän nykyisellä asetuksella.
-            const dialog = $('settings-dialog');
-            $('settings-button').addEventListener('click', () => {
-                const state = h.ui.state;
-                if (!state) return;
-                const settings = state.table.settings || {};
-                $('setting-layoff-others').checked = settings.layOffOthers !== false;
-                dialog.showModal();
-                $('setting-layoff-others').focus();
-            });
-            $('settings-form').addEventListener('submit', (e) => {
-                e.preventDefault();
-                h.send('set-settings', { settings: { layOffOthers: $('setting-layoff-others').checked } });
-                dialog.close();
-            });
-            $('settings-cancel').addEventListener('click', () => dialog.close());
-            dialog.addEventListener('close', () => {
-                const button = $('settings-button');
-                if (!button.hidden) button.focus();
-            });
-        }
+            // Pöydän sääntö: valintaruudun muutos lähtee palvelimelle heti.
+            $('rule-layoff-others').addEventListener('change', (e) => {
+                h.send('set-settings', { settings: { layOffOthers: e.target.checked } });
+            });        }
     });
 })();

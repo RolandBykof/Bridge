@@ -369,9 +369,9 @@ function attachRummyGame(io, config, options = {}) {
         // Pöydän asetukset: vain pöydän luoja ja vain odotushuoneessa.
         if (cleanSettings) {
             socket.on('set-settings', creatorAction((table, member, data) => {
-                if (!table.isCreator(member)) throw new TableError('Only the table creator can change the settings.');
-                if (table.resuming) throw new TableError('A saved game keeps its own settings.');
-                if (table.gameRunning()) throw new TableError('The settings can be changed only in the lobby, before the game starts.');
+                if (!table.isCreator(member)) throw new TableError('Only the table creator can change the table rules.');
+                if (table.resuming) throw new TableError('A saved game keeps its own rules.');
+                if (table.gameRunning()) throw new TableError('The table rules can be changed only in the lobby, before the game starts.');
                 const incoming = data.settings && typeof data.settings === 'object' ? data.settings : {};
                 table.gameSettings = cleanSettings({ ...table.gameSettings, ...incoming });
                 table.touch();
